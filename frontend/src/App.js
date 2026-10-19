@@ -381,7 +381,7 @@ const Dashboard = () => {
       
       setDizimistas(filteredDizimistas);
     } catch (error) {
-      // Error handled silently
+      toast.error("Erro ao carregar dados do painel");
     } finally {
       setLoading(false);
     }
@@ -625,6 +625,7 @@ const DizimistasPage = () => {
 
   useEffect(() => {
     fetchDizimistas();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filtros]);
 
   const fetchDizimistas = async () => {
@@ -1245,6 +1246,7 @@ const ContribuicoesPage = () => {
 
   useEffect(() => {
     fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filtros]);
 
   const fetchData = async () => {
@@ -1820,10 +1822,12 @@ const RelatoriosPage = () => {
 
   useEffect(() => {
     fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     fetchResumoEContribuicoes();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filtros]);
 
   const fetchData = async () => {
@@ -1856,7 +1860,8 @@ const RelatoriosPage = () => {
       setResumo(resumoRes.data);
       setContribuicoes(contribRes.data);
     } catch (error) {
-      console.error("Erro ao buscar dados filtrados");
+      // Error handled silently
+      toast.error("Erro ao buscar dados filtrados");
     }
   };
 
@@ -2198,6 +2203,7 @@ const ConfiguracoesPage = () => {
 
   useEffect(() => {
     fetchUsers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchUsers = async () => {
@@ -2892,7 +2898,7 @@ const FluxoCaixaPage = () => {
                   <tr className="bg-blue-50 dark:bg-blue-950/30 font-semibold">
                     <td className="p-3 sticky left-0 bg-blue-50 dark:bg-blue-950/30 z-10 border-b">CAIXA (Saldo Anterior)</td>
                     {saldos.map((s, idx) => (
-                      <td key={idx} className="p-1 text-right border-b">
+                      <td key={`caixa-${quinzenas[idx]?.id || idx}`} className="p-1 text-right border-b">
                         {idx === 0 ? (
                           <EditableCell idx={0} fieldKey="saldo_inicial" value={quinzenas[0].saldo_inicial || 0} />
                         ) : formatCurrency(s.caixa)}
@@ -2917,7 +2923,7 @@ const FluxoCaixaPage = () => {
                   <tr className="bg-green-50 dark:bg-green-950/20 font-semibold">
                     <td className="p-3 sticky left-0 bg-green-50 dark:bg-green-950/20 z-10 border-b">Total Entradas</td>
                     {saldos.map((s, idx) => (
-                      <td key={idx} className="p-3 text-right text-green-700 dark:text-green-400 border-b">{formatCurrency(s.totalEntradas)}</td>
+                      <td key={`total-entradas-${quinzenas[idx]?.id || idx}`} className="p-3 text-right text-green-700 dark:text-green-400 border-b">{formatCurrency(s.totalEntradas)}</td>
                     ))}
                   </tr>
 
@@ -2938,7 +2944,7 @@ const FluxoCaixaPage = () => {
                   <tr className="bg-red-50 dark:bg-red-950/20 font-semibold">
                     <td className="p-3 sticky left-0 bg-red-50 dark:bg-red-950/20 z-10 border-b">Total Pagamentos</td>
                     {saldos.map((s, idx) => (
-                      <td key={idx} className="p-3 text-right text-red-700 dark:text-red-400 border-b">{formatCurrency(s.totalPagamentos)}</td>
+                      <td key={`total-pagamentos-${quinzenas[idx]?.id || idx}`} className="p-3 text-right text-red-700 dark:text-red-400 border-b">{formatCurrency(s.totalPagamentos)}</td>
                     ))}
                   </tr>
 
@@ -2946,7 +2952,7 @@ const FluxoCaixaPage = () => {
                   <tr className="bg-yellow-100 dark:bg-yellow-950/40 font-bold">
                     <td className="p-3 sticky left-0 bg-yellow-100 dark:bg-yellow-950/40 z-10">SALDO FINAL</td>
                     {saldos.map((s, idx) => (
-                      <td key={idx} className={`p-3 text-right ${s.saldoFinal >= 0 ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300'}`} data-testid={`saldo-${idx}`}>
+                      <td key={`saldo-final-${quinzenas[idx]?.id || idx}`} className={`p-3 text-right ${s.saldoFinal >= 0 ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300'}`} data-testid={`saldo-${idx}`}>
                         {formatCurrency(s.saldoFinal)}
                       </td>
                     ))}
