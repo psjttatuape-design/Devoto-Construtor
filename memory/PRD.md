@@ -29,6 +29,9 @@ Sistema de gestão de dízimos da Paróquia São Judas Tadeu (Tatuapé - SP).
 - Devotos: removidas colunas Aniversário e Comunicação da tabela e o filtro de Aniversário; adicionada coluna Valor (R$, campo valor_dizimo)
 - Exportação Excel de Devotos: sem Aniversário/Comunicação, com coluna Valor formatada em R$
 - Total dos carnês: linha TOTAL no rodapé da tabela de Devotos + card "Total dos Carnês" no Painel Geral (ambos respeitam filtros)
+- Excel de Devotos: linha TOTAL no final somando a coluna Valor
+- Painel Geral: card "Previsto x Recebido" (Previsto = soma valor_dizimo, valor por parcela = previsto/10, Recebido = soma das contribuições dos devotos filtrados, Falta receber, barra de progresso)
+- Versão V 1.0.2
 - Lint backend corrigido (import `status` não usado, `except` sem tipo)
 
 ## Backlog (herdado do PRD original)

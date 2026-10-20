@@ -734,6 +734,15 @@ async def export_dizimistas_excel(
             if col == 9:
                 cell.number_format = '"R$" #,##0.00'
     
+    total_row = len(dizimistas) + 2
+    ws.cell(row=total_row, column=1, value=f"TOTAL ({len(dizimistas)} devoto(s))")
+    ws.cell(row=total_row, column=9, value=sum(float(d.get("valor_dizimo") or 0) for d in dizimistas)).number_format = '"R$" #,##0.00'
+    for col in range(1, len(headers) + 1):
+        cell = ws.cell(row=total_row, column=col)
+        cell.font = header_font
+        cell.fill = header_fill
+        cell.border = thin_border
+    
     output = BytesIO()
     wb.save(output)
     output.seek(0)

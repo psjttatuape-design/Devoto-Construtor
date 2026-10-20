@@ -211,7 +211,7 @@ const LoginPage = () => {
           data-testid="app-version"
           className="absolute bottom-16 right-6 text-sm text-gray-500 font-semibold select-none z-10"
         >
-          V 1.0.1
+          V 1.0.2
         </span>
       </div>
     </div>
@@ -332,6 +332,7 @@ const Dashboard = () => {
   const [stats, setStats] = useState(null);
   const [dizimistas, setDizimistas] = useState([]);
   const [valoresMensais, setValoresMensais] = useState([]);
+  const [contribuicoes, setContribuicoes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filtros, setFiltros] = useState({ nota: "", status: "", mes_contribuicao: "" });
   const { hasPermission } = useAuth();
@@ -363,6 +364,9 @@ const Dashboard = () => {
       // Fetch valores mensais para calcular total do ano
       const valoresRes = await axios.get(`${API}/valores-mensais`);
       setValoresMensais(valoresRes.data);
+
+      const contribRes = await axios.get(`${API}/contribuicoes`);
+      setContribuicoes(contribRes.data);
       
       // Fetch dizimistas with filters
       let url = `${API}/dizimistas?`;
@@ -406,6 +410,12 @@ const Dashboard = () => {
   // Calculate contribution count based on filtered dizimistas
   const contributionCount = dizimistas.length;
   const totalCarnes = dizimistas.reduce((sum, d) => sum + (d.valor_dizimo || 0), 0);
+  const idsFiltrados = new Set(dizimistas.map(d => d.id));
+  const totalRecebido = contribuicoes
+    .filter(c => idsFiltrados.has(c.dizimista_id))
+    .reduce((sum, c) => sum + (c.valor || 0), 0);
+  const totalAReceber = Math.max(totalCarnes - totalRecebido, 0);
+  const percentRecebido = totalCarnes > 0 ? Math.min((totalRecebido / totalCarnes) * 100, 100) : 0;
 
   // Calcular total do ano atual
   const totalAnoAtual = valoresMensais
@@ -502,6 +512,42 @@ const Dashboard = () => {
                 </CardContent>
               </Card>
             </div>
+
+            <Card className="animate-fade-in" data-testid="card-previsto-recebido">
+              <CardHeader className="pb-2">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <TrendingUp className="w-5 h-5" />
+                  Previsto x Recebido (Carnês)
+                </CardTitle>
+                <CardDescription>{temFiltrosAtivos ? "Considerando os devotos filtrados" : "Considerando todos os devotos"} · 10 parcelas por carnê</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Previsto</p>
+                    <p className="text-2xl font-bold" data-testid="dashboard-previsto-valor">{loading ? "-" : formatCurrency(totalCarnes)}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Valor por parcela</p>
+                    <p className="text-2xl font-bold" data-testid="dashboard-parcela-valor">{loading ? "-" : formatCurrency(totalCarnes / 10)}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Recebido</p>
+                    <p className="text-2xl font-bold text-green-600" data-testid="dashboard-recebido-valor">{loading ? "-" : formatCurrency(totalRecebido)}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Falta receber</p>
+                    <p className="text-2xl font-bold text-red-600" data-testid="dashboard-a-receber-valor">{loading ? "-" : formatCurrency(totalAReceber)}</p>
+                  </div>
+                </div>
+                <div>
+                  <div className="h-3 w-full rounded-full bg-muted overflow-hidden">
+                    <div className="h-full bg-green-600 transition-[width] duration-700" style={{ width: `${percentRecebido}%` }} data-testid="dashboard-progresso-bar" />
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1" data-testid="dashboard-progresso-texto">{percentRecebido.toFixed(1).replace(".", ",")}% recebido</p>
+                </div>
+              </CardContent>
+            </Card>
 
             {/* Dashboard Filters Section */}
             <Card data-testid="card-filtros-dashboard">
