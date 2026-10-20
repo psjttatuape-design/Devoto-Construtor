@@ -25,6 +25,11 @@ Sistema de gestão de dízimos da Paróquia São Judas Tadeu (Tatuapé - SP).
 - Serviços backend e frontend reiniciados e funcionando
 - Login admin/admin123 validado via API (/api/auth/login)
 
+## Junho/2026
+- Devotos: removidas colunas Aniversário e Comunicação da tabela e o filtro de Aniversário; adicionada coluna Valor (R$, campo valor_dizimo)
+- Exportação Excel de Devotos: sem Aniversário/Comunicação, com coluna Valor formatada em R$
+- Lint backend corrigido (import `status` não usado, `except` sem tipo)
+
 ## Backlog (herdado do PRD original)
 - P1: Recibo/comprovante PDF
 - P1: Gráficos avançados (evolução mensal, ranking)

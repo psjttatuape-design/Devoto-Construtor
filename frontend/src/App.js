@@ -603,25 +603,10 @@ const DizimistasPage = () => {
     carne_numero: "", valor_dizimo: 0,
     nota: "Novo", status: "Ativo"
   });
-  const [filtros, setFiltros] = useState({ nota: "", status: "", mes_aniversario: "", nome: "" });
+  const [filtros, setFiltros] = useState({ nota: "", status: "", nome: "" });
   const [importing, setImporting] = useState(false);
   const fileInputRef = useRef(null);
   const { hasPermission } = useAuth();
-
-  const meses = [
-    { value: "1", label: "Janeiro" },
-    { value: "2", label: "Fevereiro" },
-    { value: "3", label: "Março" },
-    { value: "4", label: "Abril" },
-    { value: "5", label: "Maio" },
-    { value: "6", label: "Junho" },
-    { value: "7", label: "Julho" },
-    { value: "8", label: "Agosto" },
-    { value: "9", label: "Setembro" },
-    { value: "10", label: "Outubro" },
-    { value: "11", label: "Novembro" },
-    { value: "12", label: "Dezembro" }
-  ];
 
   useEffect(() => {
     fetchDizimistas();
@@ -633,7 +618,6 @@ const DizimistasPage = () => {
       let url = `${API}/dizimistas?`;
       if (filtros.nota && filtros.nota !== "todos") url += `nota=${filtros.nota}&`;
       if (filtros.status && filtros.status !== "todos") url += `status=${filtros.status}&`;
-      if (filtros.mes_aniversario && filtros.mes_aniversario !== "todos") url += `mes_aniversario=${filtros.mes_aniversario}&`;
       if (filtros.nome) url += `nome=${encodeURIComponent(filtros.nome)}&`;
       
       const response = await axios.get(url);
@@ -758,7 +742,6 @@ const DizimistasPage = () => {
       // Usa os mesmos filtros da listagem
       if (filtros.status && filtros.status !== "todos") url += `status=${filtros.status}&`;
       if (filtros.nota && filtros.nota !== "todos") url += `nota=${filtros.nota}&`;
-      if (filtros.mes_aniversario && filtros.mes_aniversario !== "todos") url += `mes_aniversario=${filtros.mes_aniversario}&`;
       
       const response = await axios.get(url, { responseType: 'blob' });
       const blobUrl = window.URL.createObjectURL(new Blob([response.data]));
@@ -772,15 +755,6 @@ const DizimistasPage = () => {
     } catch (error) {
       toast.error("Erro ao exportar");
     }
-  };
-
-  const formatDate = (dateStr) => {
-    if (!dateStr) return "-";
-    const parts = dateStr.split("-");
-    if (parts.length === 3) {
-      return `${parts[2]}/${parts[1]}/${parts[0]}`;
-    }
-    return dateStr;
   };
 
   const canEdit = hasPermission("dizimistas", "edit");
@@ -987,20 +961,9 @@ const DizimistasPage = () => {
               <SelectItem value="OK">OK</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={filtros.mes_aniversario} onValueChange={(v) => setFiltros({...filtros, mes_aniversario: v})}>
-            <SelectTrigger className="w-[150px] bg-background" data-testid="filtro-aniversario-diz">
-              <SelectValue placeholder="Aniversário" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todos">Todos os Meses</SelectItem>
-              {meses.map(m => (
-                <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {(filtros.status || filtros.nota || filtros.mes_aniversario || filtros.nome) && 
-           (filtros.status !== "todos" || filtros.nota !== "todos" || filtros.mes_aniversario !== "todos" || filtros.nome) && (
-            <Button variant="ghost" size="sm" onClick={() => setFiltros({ nota: "", status: "", mes_aniversario: "", nome: "" })}>
+          {(filtros.status || filtros.nota || filtros.nome) && 
+           (filtros.status !== "todos" || filtros.nota !== "todos" || filtros.nome) && (
+            <Button variant="ghost" size="sm" onClick={() => setFiltros({ nota: "", status: "", nome: "" })} data-testid="btn-limpar-filtros-diz">
               Limpar
             </Button>
           )}
@@ -1052,9 +1015,6 @@ const DizimistasPage = () => {
                 <ul className="text-sm text-muted-foreground space-y-1">
                   <li>Status: {filtros.status && filtros.status !== "todos" ? filtros.status : "Todos"}</li>
                   <li>Nota: {filtros.nota && filtros.nota !== "todos" ? filtros.nota : "Todas"}</li>
-                  <li>Aniversário: {filtros.mes_aniversario && filtros.mes_aniversario !== "todos" 
-                    ? meses.find(m => m.value === filtros.mes_aniversario)?.label || "Todos" 
-                    : "Todos os meses"}</li>
                 </ul>
               </div>
               <p className="text-sm text-muted-foreground">
@@ -1082,8 +1042,7 @@ const DizimistasPage = () => {
                     <TableHead>Celular</TableHead>
                     <TableHead>Tel. Residencial</TableHead>
                     <TableHead>Email</TableHead>
-                    <TableHead>Aniversário</TableHead>
-                    <TableHead>Comunicação</TableHead>
+                    <TableHead className="text-right">Valor</TableHead>
                     <TableHead>Nota</TableHead>
                     <TableHead>Status</TableHead>
                   </TableRow>
@@ -1091,13 +1050,13 @@ const DizimistasPage = () => {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={canEdit ? 9 : 8} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={canEdit ? 8 : 7} className="text-center py-8 text-muted-foreground">
                       Carregando...
                     </TableCell>
                   </TableRow>
                 ) : dizimistas.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={canEdit ? 9 : 8} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={canEdit ? 8 : 7} className="text-center py-8 text-muted-foreground">
                       Nenhum devoto cadastrado
                     </TableCell>
                   </TableRow>
@@ -1120,8 +1079,9 @@ const DizimistasPage = () => {
                       <TableCell>{dizimista.telefone || "-"}</TableCell>
                       <TableCell>{dizimista.telefone_residencial || "-"}</TableCell>
                       <TableCell>{dizimista.email || "-"}</TableCell>
-                      <TableCell>{formatDate(dizimista.data_nascimento)}</TableCell>
-                      <TableCell>{dizimista.comunicacao || "-"}</TableCell>
+                      <TableCell className="text-right font-medium" data-testid={`valor-dizimista-${dizimista.id}`}>
+                        {(dizimista.valor_dizimo || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                      </TableCell>
                       <TableCell>
                         <Badge 
                           variant="outline" 

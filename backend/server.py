@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, UploadFile, File
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, UploadFile, File
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.responses import StreamingResponse
 from dotenv import load_dotenv
@@ -673,7 +673,7 @@ async def export_dizimistas_excel(
                     parts = d["data_nascimento"].split("-")
                     if len(parts) >= 2 and int(parts[1]) == mes_aniversario:
                         filtered.append(d)
-                except:
+                except Exception:
                     pass
         dizimistas = filtered
     
@@ -690,7 +690,7 @@ async def export_dizimistas_excel(
         top=Side(style='thin'), bottom=Side(style='thin')
     )
     
-    headers = ["Nome", "Celular", "Tel. Residencial", "Email", "Logradouro", "Nº", "Complemento", "CEP", "Aniversário", "Nota", "Status", "Estado Civil", "Cônjuge", "Comunicação"]
+    headers = ["Nome", "Celular", "Tel. Residencial", "Email", "Logradouro", "Nº", "Complemento", "CEP", "Valor", "Nota", "Status", "Estado Civil", "Cônjuge"]
     for col, header in enumerate(headers, 1):
         cell = ws.cell(row=1, column=col, value=header)
         cell.font = header_font
@@ -711,19 +711,8 @@ async def export_dizimistas_excel(
     ws.column_dimensions['K'].width = 10
     ws.column_dimensions['L'].width = 12
     ws.column_dimensions['M'].width = 25
-    ws.column_dimensions['N'].width = 12
     
     for row_num, d in enumerate(dizimistas, 2):
-        # Format birthday
-        aniversario = ""
-        if d.get("data_nascimento"):
-            try:
-                parts = d["data_nascimento"].split("-")
-                if len(parts) == 3:
-                    aniversario = f"{parts[2]}/{parts[1]}"
-            except:
-                pass
-        
         values = [
             d.get("nome", ""),
             d.get("telefone", ""),
@@ -733,16 +722,17 @@ async def export_dizimistas_excel(
             d.get("numero", ""),
             d.get("complemento", ""),
             d.get("cep", ""),
-            aniversario,
+            float(d.get("valor_dizimo") or 0),
             d.get("nota", ""),
             d.get("status", "Ativo"),
             d.get("estado_civil", ""),
-            d.get("nome_conjuge", ""),
-            d.get("comunicacao", "")
+            d.get("nome_conjuge", "")
         ]
         for col, value in enumerate(values, 1):
             cell = ws.cell(row=row_num, column=col, value=value)
             cell.border = thin_border
+            if col == 9:
+                cell.number_format = '"R$" #,##0.00'
     
     output = BytesIO()
     wb.save(output)
@@ -797,7 +787,7 @@ async def list_dizimistas(
                         # Add day for sorting
                         d["_sort_day"] = int(parts[2]) if len(parts) >= 3 else 0
                         filtered.append(d)
-                except:
+                except Exception:
                     pass
         # Sort by day (menor para maior)
         filtered.sort(key=lambda x: x.get("_sort_day", 0))
@@ -979,7 +969,7 @@ async def update_all_dizimistas_status():
                         {"id": d["id"]},
                         {"$set": {"status": new_status, "ultima_contribuicao": ultima}}
                     )
-            except:
+            except Exception:
                 pass
 
 @api_router.post("/dizimistas/atualizar-status")
