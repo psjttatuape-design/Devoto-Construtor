@@ -646,13 +646,17 @@ async def import_dizimistas_excel(file: UploadFile = File(...), current_user: di
     
     return {"imported": imported, "errors": errors}
 
-async def attach_pagamentos(dizimistas: list) -> list:
+async def attach_pagamentos(dizimistas: list, pendencia: Optional[str] = None) -> list:
     pipeline = [{"$group": {"_id": "$dizimista_id", "total": {"$sum": "$valor"}}}]
     pagos = {r["_id"]: r["total"] for r in await db.contribuicoes.aggregate(pipeline).to_list(100000)}
     for d in dizimistas:
         valor = float(d.get("valor_dizimo") or 0)
         d["total_pago"] = round(float(pagos.get(d.get("id"), 0) or 0), 2)
         d["total_falta"] = round(max(valor - d["total_pago"], 0), 2)
+    if pendencia == "pendentes":
+        return [d for d in dizimistas if d["total_falta"] > 0]
+    if pendencia == "quitados":
+        return [d for d in dizimistas if d["total_falta"] == 0]
     return dizimistas
 
 @api_router.get("/dizimistas/export/excel")
@@ -660,6 +664,7 @@ async def export_dizimistas_excel(
     status: Optional[str] = None,
     nota: Optional[str] = None,
     mes_aniversario: Optional[int] = None,
+    pendencia: Optional[str] = None,
     current_user: dict = Depends(get_current_user)
 ):
     if not check_permission(current_user, "dizimistas", "view"):
@@ -686,7 +691,7 @@ async def export_dizimistas_excel(
                     pass
         dizimistas = filtered
     
-    await attach_pagamentos(dizimistas)
+    dizimistas = await attach_pagamentos(dizimistas, pendencia)
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Lista de Devotos"
@@ -768,6 +773,8 @@ async def export_dizimistas_excel(
         filename += f"_{status}"
     if nota and nota != "todos":
         filename += f"_{nota}"
+    if pendencia in ("pendentes", "quitados"):
+        filename += f"_{pendencia}"
     if mes_aniversario:
         meses = ["", "janeiro", "fevereiro", "marco", "abril", "maio", "junho", 
                  "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
@@ -785,6 +792,7 @@ async def list_dizimistas(
     status: Optional[str] = None,
     mes_aniversario: Optional[int] = None,
     nome: Optional[str] = None,
+    pendencia: Optional[str] = None,
     current_user: dict = Depends(get_current_user)
 ):
     if not check_permission(current_user, "dizimistas", "view"):
@@ -821,7 +829,7 @@ async def list_dizimistas(
             d.pop("_sort_day", None)
         dizimistas = filtered
     
-    return await attach_pagamentos(dizimistas)
+    return await attach_pagamentos(dizimistas, pendencia)
 
 @api_router.post("/dizimistas")
 async def create_dizimista(data: DizimistaCreate, current_user: dict = Depends(get_current_user)):

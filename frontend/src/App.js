@@ -661,7 +661,7 @@ const DizimistasPage = () => {
     carne_numero: "", valor_dizimo: 0,
     nota: "Novo", status: "Ativo"
   });
-  const [filtros, setFiltros] = useState({ nota: "", status: "", nome: "" });
+  const [filtros, setFiltros] = useState({ nota: "", status: "", nome: "", pendencia: "" });
   const [importing, setImporting] = useState(false);
   const fileInputRef = useRef(null);
   const { hasPermission } = useAuth();
@@ -676,6 +676,7 @@ const DizimistasPage = () => {
       let url = `${API}/dizimistas?`;
       if (filtros.nota && filtros.nota !== "todos") url += `nota=${filtros.nota}&`;
       if (filtros.status && filtros.status !== "todos") url += `status=${filtros.status}&`;
+      if (filtros.pendencia && filtros.pendencia !== "todos") url += `pendencia=${filtros.pendencia}&`;
       if (filtros.nome) url += `nome=${encodeURIComponent(filtros.nome)}&`;
       
       const response = await axios.get(url);
@@ -800,6 +801,7 @@ const DizimistasPage = () => {
       // Usa os mesmos filtros da listagem
       if (filtros.status && filtros.status !== "todos") url += `status=${filtros.status}&`;
       if (filtros.nota && filtros.nota !== "todos") url += `nota=${filtros.nota}&`;
+      if (filtros.pendencia && filtros.pendencia !== "todos") url += `pendencia=${filtros.pendencia}&`;
       
       const response = await axios.get(url, { responseType: 'blob' });
       const blobUrl = window.URL.createObjectURL(new Blob([response.data]));
@@ -1019,9 +1021,19 @@ const DizimistasPage = () => {
               <SelectItem value="OK">OK</SelectItem>
             </SelectContent>
           </Select>
-          {(filtros.status || filtros.nota || filtros.nome) && 
-           (filtros.status !== "todos" || filtros.nota !== "todos" || filtros.nome) && (
-            <Button variant="ghost" size="sm" onClick={() => setFiltros({ nota: "", status: "", nome: "" })} data-testid="btn-limpar-filtros-diz">
+          <Select value={filtros.pendencia} onValueChange={(v) => setFiltros({...filtros, pendencia: v})}>
+            <SelectTrigger className="w-[170px] bg-background" data-testid="filtro-pendencia-diz">
+              <SelectValue placeholder="Pagamento" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todos</SelectItem>
+              <SelectItem value="pendentes">Com pendência</SelectItem>
+              <SelectItem value="quitados">Quitados</SelectItem>
+            </SelectContent>
+          </Select>
+          {(filtros.status || filtros.nota || filtros.nome || filtros.pendencia) && 
+           (filtros.status !== "todos" || filtros.nota !== "todos" || filtros.nome || filtros.pendencia !== "todos") && (
+            <Button variant="ghost" size="sm" onClick={() => setFiltros({ nota: "", status: "", nome: "", pendencia: "" })} data-testid="btn-limpar-filtros-diz">
               Limpar
             </Button>
           )}
@@ -1073,6 +1085,7 @@ const DizimistasPage = () => {
                 <ul className="text-sm text-muted-foreground space-y-1">
                   <li>Status: {filtros.status && filtros.status !== "todos" ? filtros.status : "Todos"}</li>
                   <li>Nota: {filtros.nota && filtros.nota !== "todos" ? filtros.nota : "Todas"}</li>
+                  <li>Pagamento: {filtros.pendencia === "pendentes" ? "Com pendência" : filtros.pendencia === "quitados" ? "Quitados" : "Todos"}</li>
                 </ul>
               </div>
               <p className="text-sm text-muted-foreground">
