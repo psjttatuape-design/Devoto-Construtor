@@ -333,23 +333,8 @@ const Dashboard = () => {
   const [dizimistas, setDizimistas] = useState([]);
   const [contribuicoes, setContribuicoes] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filtros, setFiltros] = useState({ nota: "", status: "", mes_contribuicao: "" });
+  const [filtros, setFiltros] = useState({ nota: "", status: "" });
   const { hasPermission } = useAuth();
-
-  const meses = [
-    { value: "1", label: "Janeiro" },
-    { value: "2", label: "Fevereiro" },
-    { value: "3", label: "Março" },
-    { value: "4", label: "Abril" },
-    { value: "5", label: "Maio" },
-    { value: "6", label: "Junho" },
-    { value: "7", label: "Julho" },
-    { value: "8", label: "Agosto" },
-    { value: "9", label: "Setembro" },
-    { value: "10", label: "Outubro" },
-    { value: "11", label: "Novembro" },
-    { value: "12", label: "Dezembro" }
-  ];
 
   const fetchData = useCallback(async () => {
     try {
@@ -368,13 +353,6 @@ const Dashboard = () => {
       
       const dizRes = await axios.get(url);
       let filteredDizimistas = dizRes.data;
-      
-      // Filter by mes_contribuicao on client side
-      if (filtros.mes_contribuicao && filtros.mes_contribuicao !== "todos") {
-        filteredDizimistas = filteredDizimistas.filter(d => 
-          d.mes_contribuicao === filtros.mes_contribuicao
-        );
-      }
       
       setDizimistas(filteredDizimistas);
     } catch (error) {
@@ -397,8 +375,7 @@ const Dashboard = () => {
   };
 
   const temFiltrosAtivos = (filtros.nota && filtros.nota !== "todos") || 
-    (filtros.status && filtros.status !== "todos") || 
-    (filtros.mes_contribuicao && filtros.mes_contribuicao !== "todos");
+    (filtros.status && filtros.status !== "todos");
 
   // Calculate contribution count based on filtered dizimistas
   const contributionCount = dizimistas.length;
@@ -532,10 +509,10 @@ const Dashboard = () => {
                       <BarChart3 className="w-5 h-5" />
                       Filtros de Devotos
                     </CardTitle>
-                    <CardDescription>Filtre por nota, status ou mês de contribuição</CardDescription>
+                    <CardDescription>Filtre por nota ou status</CardDescription>
                   </div>
                   {temFiltrosAtivos && (
-                    <Button variant="ghost" size="sm" onClick={() => setFiltros({ nota: "", status: "", mes_contribuicao: "" })}>
+                    <Button variant="ghost" size="sm" onClick={() => setFiltros({ nota: "", status: "" })}>
                       Limpar Filtros
                     </Button>
                   )}
@@ -568,17 +545,6 @@ const Dashboard = () => {
                       <SelectItem value="OK">OK</SelectItem>
                     </SelectContent>
                   </Select>
-                  <Select value={filtros.mes_contribuicao} onValueChange={(v) => setFiltros({...filtros, mes_contribuicao: v})}>
-                    <SelectTrigger className="w-[180px]" data-testid="filtro-mes-dash">
-                      <SelectValue placeholder="Mês Contribuição" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="todos">Todos os Meses</SelectItem>
-                      {meses.map(m => (
-                        <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
                 </div>
 
                 {/* Results Card */}
@@ -597,9 +563,6 @@ const Dashboard = () => {
                           )}
                           {filtros.nota && filtros.nota !== "todos" && (
                             <Badge variant="outline">{filtros.nota}</Badge>
-                          )}
-                          {filtros.mes_contribuicao && filtros.mes_contribuicao !== "todos" && (
-                            <Badge variant="outline">{meses.find(m => m.value === filtros.mes_contribuicao)?.label}</Badge>
                           )}
                         </div>
                       </div>

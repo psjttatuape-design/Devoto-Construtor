@@ -35,6 +35,7 @@ Sistema de gestão de dízimos da Paróquia São Judas Tadeu (Tatuapé - SP).
 - Devotos: colunas Pago (soma contribuições) e Falta (Valor − Pago) na tabela, rodapé e Excel (backend `attach_pagamentos` adiciona total_pago/total_falta em GET /api/dizimistas)
 - Devotos: filtro Pagamento (Todos / Com pendência / Quitados) — param `pendencia=pendentes|quitados` em GET /api/dizimistas e no export Excel
 - Painel Geral: removido card "Total Arrecadado" e o item "Valor por parcela" do quadro Previsto x Recebido
+- Painel Geral: removido filtro "Mês Contribuição" (ficam Status e Nota)
 - Lint backend corrigido (import `status` não usado, `except` sem tipo)
 
 ## Backlog (herdado do PRD original)
