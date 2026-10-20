@@ -333,7 +333,7 @@ const Dashboard = () => {
   const [dizimistas, setDizimistas] = useState([]);
   const [contribuicoes, setContribuicoes] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filtros, setFiltros] = useState({ nota: "", status: "" });
+  const [filtros, setFiltros] = useState({ nota: "", status: "", pendencia: "" });
   const { hasPermission } = useAuth();
 
   const fetchData = useCallback(async () => {
@@ -350,6 +350,7 @@ const Dashboard = () => {
       let url = `${API}/dizimistas?`;
       if (filtros.nota && filtros.nota !== "todos") url += `nota=${filtros.nota}&`;
       if (filtros.status && filtros.status !== "todos") url += `status=${filtros.status}&`;
+      if (filtros.pendencia && filtros.pendencia !== "todos") url += `pendencia=${filtros.pendencia}&`;
       
       const dizRes = await axios.get(url);
       let filteredDizimistas = dizRes.data;
@@ -375,7 +376,8 @@ const Dashboard = () => {
   };
 
   const temFiltrosAtivos = (filtros.nota && filtros.nota !== "todos") || 
-    (filtros.status && filtros.status !== "todos");
+    (filtros.status && filtros.status !== "todos") || 
+    (filtros.pendencia && filtros.pendencia !== "todos");
 
   // Calculate contribution count based on filtered dizimistas
   const contributionCount = dizimistas.length;
@@ -509,10 +511,10 @@ const Dashboard = () => {
                       <BarChart3 className="w-5 h-5" />
                       Filtros de Devotos
                     </CardTitle>
-                    <CardDescription>Filtre por nota ou status</CardDescription>
+                    <CardDescription>Filtre por status, nota ou pagamento</CardDescription>
                   </div>
                   {temFiltrosAtivos && (
-                    <Button variant="ghost" size="sm" onClick={() => setFiltros({ nota: "", status: "" })}>
+                    <Button variant="ghost" size="sm" onClick={() => setFiltros({ nota: "", status: "", pendencia: "" })}>
                       Limpar Filtros
                     </Button>
                   )}
@@ -545,6 +547,16 @@ const Dashboard = () => {
                       <SelectItem value="OK">OK</SelectItem>
                     </SelectContent>
                   </Select>
+                  <Select value={filtros.pendencia} onValueChange={(v) => setFiltros({...filtros, pendencia: v})}>
+                    <SelectTrigger className="w-[170px]" data-testid="filtro-pendencia-dash">
+                      <SelectValue placeholder="Pagamento" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="todos">Todos</SelectItem>
+                      <SelectItem value="pendentes">Com pendência</SelectItem>
+                      <SelectItem value="quitados">Quitados</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* Results Card */}
@@ -563,6 +575,9 @@ const Dashboard = () => {
                           )}
                           {filtros.nota && filtros.nota !== "todos" && (
                             <Badge variant="outline">{filtros.nota}</Badge>
+                          )}
+                          {filtros.pendencia && filtros.pendencia !== "todos" && (
+                            <Badge variant="outline">{filtros.pendencia === "pendentes" ? "Com pendência" : "Quitados"}</Badge>
                           )}
                         </div>
                       </div>
