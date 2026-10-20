@@ -331,13 +331,10 @@ const Layout = ({ children }) => {
 const Dashboard = () => {
   const [stats, setStats] = useState(null);
   const [dizimistas, setDizimistas] = useState([]);
-  const [valoresMensais, setValoresMensais] = useState([]);
   const [contribuicoes, setContribuicoes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filtros, setFiltros] = useState({ nota: "", status: "", mes_contribuicao: "" });
   const { hasPermission } = useAuth();
-
-  const currentYear = new Date().getFullYear();
 
   const meses = [
     { value: "1", label: "Janeiro" },
@@ -360,10 +357,6 @@ const Dashboard = () => {
       // Fetch stats
       const statsRes = await axios.get(`${API}/relatorios/resumo`);
       setStats(statsRes.data);
-
-      // Fetch valores mensais para calcular total do ano
-      const valoresRes = await axios.get(`${API}/valores-mensais`);
-      setValoresMensais(valoresRes.data);
 
       const contribRes = await axios.get(`${API}/contribuicoes`);
       setContribuicoes(contribRes.data);
@@ -417,10 +410,6 @@ const Dashboard = () => {
   const totalAReceber = Math.max(totalCarnes - totalRecebido, 0);
   const percentRecebido = totalCarnes > 0 ? Math.min((totalRecebido / totalCarnes) * 100, 100) : 0;
 
-  // Calcular total do ano atual
-  const totalAnoAtual = valoresMensais
-    .filter(v => v.ano === currentYear)
-    .reduce((sum, v) => sum + (v.valor || 0), 0);
 
   return (
     <Layout>
@@ -478,19 +467,8 @@ const Dashboard = () => {
               </Card>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Card className="animate-fade-in" data-testid="card-arrecadado">
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">Total Arrecadado ({currentYear})</CardTitle>
-                  <DollarSign className="w-4 h-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-3xl font-bold">{loading ? "-" : formatCurrency(totalAnoAtual)}</div>
-                  <p className="text-xs text-muted-foreground mt-1">Soma do ano</p>
-                </CardContent>
-              </Card>
-
-              <Card className="animate-fade-in animate-delay-100" data-testid="card-contribuicoes">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Card className="animate-fade-in" data-testid="card-contribuicoes">
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
                   <CardTitle className="text-sm font-medium text-muted-foreground">Contribuições Registradas</CardTitle>
                   <TrendingUp className="w-4 h-4 text-muted-foreground" />
@@ -519,17 +497,13 @@ const Dashboard = () => {
                   <TrendingUp className="w-5 h-5" />
                   Previsto x Recebido (Carnês)
                 </CardTitle>
-                <CardDescription>{temFiltrosAtivos ? "Considerando os devotos filtrados" : "Considerando todos os devotos"} · 10 parcelas por carnê</CardDescription>
+                <CardDescription>{temFiltrosAtivos ? "Considerando os devotos filtrados" : "Considerando todos os devotos"}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <p className="text-sm text-muted-foreground">Previsto</p>
                     <p className="text-2xl font-bold" data-testid="dashboard-previsto-valor">{loading ? "-" : formatCurrency(totalCarnes)}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Valor por parcela</p>
-                    <p className="text-2xl font-bold" data-testid="dashboard-parcela-valor">{loading ? "-" : formatCurrency(totalCarnes / 10)}</p>
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Recebido</p>
