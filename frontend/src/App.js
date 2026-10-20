@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, Line, ComposedChart, ReferenceLine } from "recharts";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 
@@ -405,6 +405,7 @@ const Dashboard = () => {
 
   // Calculate contribution count based on filtered dizimistas
   const contributionCount = dizimistas.length;
+  const totalCarnes = dizimistas.reduce((sum, d) => sum + (d.valor_dizimo || 0), 0);
 
   // Calcular total do ano atual
   const totalAnoAtual = valoresMensais
@@ -467,7 +468,7 @@ const Dashboard = () => {
               </Card>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <Card className="animate-fade-in" data-testid="card-arrecadado">
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
                   <CardTitle className="text-sm font-medium text-muted-foreground">Total Arrecadado ({currentYear})</CardTitle>
@@ -487,6 +488,17 @@ const Dashboard = () => {
                 <CardContent>
                   <div className="text-3xl font-bold">{loading ? "-" : stats?.total_contribuicoes || 0}</div>
                   <p className="text-xs text-muted-foreground mt-1">Registros no sistema</p>
+                </CardContent>
+              </Card>
+
+              <Card className="animate-fade-in animate-delay-200" data-testid="card-total-carnes">
+                <CardHeader className="flex flex-row items-center justify-between pb-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">Total dos Carnês</CardTitle>
+                  <Wallet className="w-4 h-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-3xl font-bold" data-testid="dashboard-total-carnes-valor">{loading ? "-" : formatCurrency(totalCarnes)}</div>
+                  <p className="text-xs text-muted-foreground mt-1">{temFiltrosAtivos ? "Devotos filtrados" : "Todos os devotos"}</p>
                 </CardContent>
               </Card>
             </div>
@@ -1110,6 +1122,17 @@ const DizimistasPage = () => {
                   ))
                 )}
               </TableBody>
+              {!loading && dizimistas.length > 0 && (
+                <TableFooter className="sticky bottom-0 z-10" data-testid="devotos-table-footer">
+                  <TableRow>
+                    <TableCell colSpan={canEdit ? 5 : 4} className="font-bold">TOTAL ({dizimistas.length} devoto(s))</TableCell>
+                    <TableCell className="text-right font-bold" data-testid="devotos-total-valor">
+                      {dizimistas.reduce((s, d) => s + (d.valor_dizimo || 0), 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </TableCell>
+                    <TableCell colSpan={2} />
+                  </TableRow>
+                </TableFooter>
+              )}
             </Table>
             </div>
           </CardContent>
