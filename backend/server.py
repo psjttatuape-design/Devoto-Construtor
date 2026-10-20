@@ -646,6 +646,15 @@ async def import_dizimistas_excel(file: UploadFile = File(...), current_user: di
     
     return {"imported": imported, "errors": errors}
 
+async def attach_pagamentos(dizimistas: list) -> list:
+    pipeline = [{"$group": {"_id": "$dizimista_id", "total": {"$sum": "$valor"}}}]
+    pagos = {r["_id"]: r["total"] for r in await db.contribuicoes.aggregate(pipeline).to_list(100000)}
+    for d in dizimistas:
+        valor = float(d.get("valor_dizimo") or 0)
+        d["total_pago"] = round(float(pagos.get(d.get("id"), 0) or 0), 2)
+        d["total_falta"] = round(max(valor - d["total_pago"], 0), 2)
+    return dizimistas
+
 @api_router.get("/dizimistas/export/excel")
 async def export_dizimistas_excel(
     status: Optional[str] = None,
@@ -677,6 +686,7 @@ async def export_dizimistas_excel(
                     pass
         dizimistas = filtered
     
+    await attach_pagamentos(dizimistas)
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Lista de Devotos"
@@ -690,7 +700,7 @@ async def export_dizimistas_excel(
         top=Side(style='thin'), bottom=Side(style='thin')
     )
     
-    headers = ["Nome", "Celular", "Tel. Residencial", "Email", "Logradouro", "Nº", "Complemento", "CEP", "Valor", "Nota", "Status", "Estado Civil", "Cônjuge"]
+    headers = ["Nome", "Celular", "Tel. Residencial", "Email", "Logradouro", "Nº", "Complemento", "CEP", "Valor", "Pago", "Falta", "Nota", "Status", "Estado Civil", "Cônjuge"]
     for col, header in enumerate(headers, 1):
         cell = ws.cell(row=1, column=col, value=header)
         cell.font = header_font
@@ -707,10 +717,12 @@ async def export_dizimistas_excel(
     ws.column_dimensions['G'].width = 15
     ws.column_dimensions['H'].width = 12
     ws.column_dimensions['I'].width = 12
-    ws.column_dimensions['J'].width = 10
-    ws.column_dimensions['K'].width = 10
-    ws.column_dimensions['L'].width = 12
-    ws.column_dimensions['M'].width = 25
+    ws.column_dimensions['J'].width = 12
+    ws.column_dimensions['K'].width = 12
+    ws.column_dimensions['L'].width = 10
+    ws.column_dimensions['M'].width = 10
+    ws.column_dimensions['N'].width = 12
+    ws.column_dimensions['O'].width = 25
     
     for row_num, d in enumerate(dizimistas, 2):
         values = [
@@ -723,6 +735,8 @@ async def export_dizimistas_excel(
             d.get("complemento", ""),
             d.get("cep", ""),
             float(d.get("valor_dizimo") or 0),
+            d["total_pago"],
+            d["total_falta"],
             d.get("nota", ""),
             d.get("status", "Ativo"),
             d.get("estado_civil", ""),
@@ -731,12 +745,14 @@ async def export_dizimistas_excel(
         for col, value in enumerate(values, 1):
             cell = ws.cell(row=row_num, column=col, value=value)
             cell.border = thin_border
-            if col == 9:
+            if col in (9, 10, 11):
                 cell.number_format = '"R$" #,##0.00'
     
     total_row = len(dizimistas) + 2
     ws.cell(row=total_row, column=1, value=f"TOTAL ({len(dizimistas)} devoto(s))")
-    ws.cell(row=total_row, column=9, value=sum(float(d.get("valor_dizimo") or 0) for d in dizimistas)).number_format = '"R$" #,##0.00'
+    totais = {9: sum(float(d.get("valor_dizimo") or 0) for d in dizimistas), 10: sum(d["total_pago"] for d in dizimistas), 11: sum(d["total_falta"] for d in dizimistas)}
+    for col, total in totais.items():
+        ws.cell(row=total_row, column=col, value=round(total, 2)).number_format = '"R$" #,##0.00'
     for col in range(1, len(headers) + 1):
         cell = ws.cell(row=total_row, column=col)
         cell.font = header_font
@@ -805,7 +821,7 @@ async def list_dizimistas(
             d.pop("_sort_day", None)
         dizimistas = filtered
     
-    return dizimistas
+    return await attach_pagamentos(dizimistas)
 
 @api_router.post("/dizimistas")
 async def create_dizimista(data: DizimistaCreate, current_user: dict = Depends(get_current_user)):

@@ -1101,6 +1101,8 @@ const DizimistasPage = () => {
                     <TableHead>Tel. Residencial</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead className="text-right">Valor</TableHead>
+                    <TableHead className="text-right">Pago</TableHead>
+                    <TableHead className="text-right">Falta</TableHead>
                     <TableHead>Nota</TableHead>
                     <TableHead>Status</TableHead>
                   </TableRow>
@@ -1108,13 +1110,13 @@ const DizimistasPage = () => {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={canEdit ? 8 : 7} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={canEdit ? 10 : 9} className="text-center py-8 text-muted-foreground">
                       Carregando...
                     </TableCell>
                   </TableRow>
                 ) : dizimistas.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={canEdit ? 8 : 7} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={canEdit ? 10 : 9} className="text-center py-8 text-muted-foreground">
                       Nenhum devoto cadastrado
                     </TableCell>
                   </TableRow>
@@ -1139,6 +1141,12 @@ const DizimistasPage = () => {
                       <TableCell>{dizimista.email || "-"}</TableCell>
                       <TableCell className="text-right font-medium" data-testid={`valor-dizimista-${dizimista.id}`}>
                         {(dizimista.valor_dizimo || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                      </TableCell>
+                      <TableCell className="text-right text-green-600" data-testid={`pago-dizimista-${dizimista.id}`}>
+                        {(dizimista.total_pago || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                      </TableCell>
+                      <TableCell className={`text-right ${dizimista.total_falta > 0 ? "text-red-600 font-medium" : "text-muted-foreground"}`} data-testid={`falta-dizimista-${dizimista.id}`}>
+                        {(dizimista.total_falta || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                       </TableCell>
                       <TableCell>
                         <Badge 
@@ -1174,6 +1182,12 @@ const DizimistasPage = () => {
                     <TableCell colSpan={canEdit ? 5 : 4} className="font-bold">TOTAL ({dizimistas.length} devoto(s))</TableCell>
                     <TableCell className="text-right font-bold" data-testid="devotos-total-valor">
                       {dizimistas.reduce((s, d) => s + (d.valor_dizimo || 0), 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </TableCell>
+                    <TableCell className="text-right font-bold text-green-600" data-testid="devotos-total-pago">
+                      {dizimistas.reduce((s, d) => s + (d.total_pago || 0), 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </TableCell>
+                    <TableCell className="text-right font-bold text-red-600" data-testid="devotos-total-falta">
+                      {dizimistas.reduce((s, d) => s + (d.total_falta || 0), 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                     </TableCell>
                     <TableCell colSpan={2} />
                   </TableRow>

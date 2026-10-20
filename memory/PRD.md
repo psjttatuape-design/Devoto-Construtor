@@ -32,6 +32,7 @@ Sistema de gestão de dízimos da Paróquia São Judas Tadeu (Tatuapé - SP).
 - Excel de Devotos: linha TOTAL no final somando a coluna Valor
 - Painel Geral: card "Previsto x Recebido" (Previsto = soma valor_dizimo, valor por parcela = previsto/10, Recebido = soma das contribuições dos devotos filtrados, Falta receber, barra de progresso)
 - Versão V 1.0.2
+- Devotos: colunas Pago (soma contribuições) e Falta (Valor − Pago) na tabela, rodapé e Excel (backend `attach_pagamentos` adiciona total_pago/total_falta em GET /api/dizimistas)
 - Lint backend corrigido (import `status` não usado, `except` sem tipo)
 
 ## Backlog (herdado do PRD original)
