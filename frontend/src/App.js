@@ -945,10 +945,10 @@ const DizimistasPage = () => {
             <Label className="text-sm text-muted-foreground whitespace-nowrap">Filtrar por:</Label>
           </div>
           <Input
-            placeholder="Buscar por nome..."
+            placeholder="Buscar por nome ou nº do carnê..."
             value={filtros.nome}
             onChange={(e) => setFiltros({...filtros, nome: e.target.value})}
-            className="w-[200px] bg-background"
+            className="w-[260px] bg-background"
             data-testid="filtro-nome-diz"
           />
           <Select value={filtros.status} onValueChange={(v) => setFiltros({...filtros, status: v})}>

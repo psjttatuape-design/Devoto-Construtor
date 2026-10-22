@@ -1,3 +1,4 @@
+import re
 from fastapi import FastAPI, APIRouter, HTTPException, Depends, UploadFile, File
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.responses import StreamingResponse
@@ -705,7 +706,7 @@ async def export_dizimistas_excel(
         top=Side(style='thin'), bottom=Side(style='thin')
     )
     
-    headers = ["Nome", "Celular", "Tel. Residencial", "Email", "Logradouro", "Nº", "Complemento", "CEP", "Valor", "Pago", "Falta", "Nota", "Status", "Estado Civil", "Cônjuge"]
+    headers = ["Nome", "Nº Carnê", "Celular", "Tel. Residencial", "Email", "Logradouro", "Nº", "Complemento", "CEP", "Valor", "Pago", "Falta", "Nota", "Status", "Estado Civil", "Cônjuge"]
     for col, header in enumerate(headers, 1):
         cell = ws.cell(row=1, column=col, value=header)
         cell.font = header_font
@@ -713,25 +714,13 @@ async def export_dizimistas_excel(
         cell.alignment = header_align
         cell.border = thin_border
     
-    ws.column_dimensions['A'].width = 30
-    ws.column_dimensions['B'].width = 15
-    ws.column_dimensions['C'].width = 15
-    ws.column_dimensions['D'].width = 25
-    ws.column_dimensions['E'].width = 30
-    ws.column_dimensions['F'].width = 8
-    ws.column_dimensions['G'].width = 15
-    ws.column_dimensions['H'].width = 12
-    ws.column_dimensions['I'].width = 12
-    ws.column_dimensions['J'].width = 12
-    ws.column_dimensions['K'].width = 12
-    ws.column_dimensions['L'].width = 10
-    ws.column_dimensions['M'].width = 10
-    ws.column_dimensions['N'].width = 12
-    ws.column_dimensions['O'].width = 25
+    for letter, width in zip("ABCDEFGHIJKLMNOP", [30, 12, 15, 15, 25, 30, 8, 15, 12, 12, 12, 12, 10, 10, 12, 25]):
+        ws.column_dimensions[letter].width = width
     
     for row_num, d in enumerate(dizimistas, 2):
         values = [
             d.get("nome", ""),
+            d.get("carne_numero", ""),
             d.get("telefone", ""),
             d.get("telefone_residencial", ""),
             d.get("email", ""),
@@ -750,12 +739,12 @@ async def export_dizimistas_excel(
         for col, value in enumerate(values, 1):
             cell = ws.cell(row=row_num, column=col, value=value)
             cell.border = thin_border
-            if col in (9, 10, 11):
+            if col in (10, 11, 12):
                 cell.number_format = '"R$" #,##0.00'
     
     total_row = len(dizimistas) + 2
     ws.cell(row=total_row, column=1, value=f"TOTAL ({len(dizimistas)} devoto(s))")
-    totais = {9: sum(float(d.get("valor_dizimo") or 0) for d in dizimistas), 10: sum(d["total_pago"] for d in dizimistas), 11: sum(d["total_falta"] for d in dizimistas)}
+    totais = {10: sum(float(d.get("valor_dizimo") or 0) for d in dizimistas), 11: sum(d["total_pago"] for d in dizimistas), 12: sum(d["total_falta"] for d in dizimistas)}
     for col, total in totais.items():
         ws.cell(row=total_row, column=col, value=round(total, 2)).number_format = '"R$" #,##0.00'
     for col in range(1, len(headers) + 1):
@@ -804,7 +793,8 @@ async def list_dizimistas(
     if status and status != "todos":
         query["status"] = status
     if nome:
-        query["nome"] = {"$regex": nome, "$options": "i"}
+        termo = re.escape(nome.strip())
+        query["$or"] = [{"nome": {"$regex": termo, "$options": "i"}}, {"carne_numero": {"$regex": termo, "$options": "i"}}]
     
     # Buscar dizimistas ordenados por nome (alfabético)
     dizimistas = await db.dizimistas.find(query, {"_id": 0}).sort("nome", 1).to_list(10000)
