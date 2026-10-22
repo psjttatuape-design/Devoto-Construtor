@@ -211,7 +211,7 @@ const LoginPage = () => {
           data-testid="app-version"
           className="absolute bottom-16 right-6 text-sm text-gray-500 font-semibold select-none z-10"
         >
-          V 1.0.2
+          V 1.0.3
         </span>
       </div>
     </div>
@@ -1284,8 +1284,9 @@ const ContribuicoesPage = () => {
   // Filtrar dizimistas pela busca
   const filteredDizimistas = useMemo(() => {
     if (!dizimistaSearch) return dizimistas;
+    const termo = dizimistaSearch.toLowerCase().trim();
     return dizimistas.filter(d => 
-      d.nome.toLowerCase().includes(dizimistaSearch.toLowerCase())
+      d.nome.toLowerCase().includes(termo) || (d.carne_numero || "").toLowerCase().includes(termo)
     );
   }, [dizimistas, dizimistaSearch]);
 
@@ -1549,7 +1550,8 @@ const ContribuicoesPage = () => {
                       <Label htmlFor="dizimista_id">Devoto *</Label>
                       <div className="relative">
                         <Input
-                          placeholder="Digite para buscar devoto..."
+                          placeholder="Buscar por nome ou nº do carnê..."
+                          data-testid="contrib-busca-devoto"
                           value={editingContribuicao ? selectedDizimistaName : dizimistaSearch || selectedDizimistaName}
                           onChange={(e) => {
                             setDizimistaSearch(e.target.value);
@@ -1567,14 +1569,16 @@ const ContribuicoesPage = () => {
                             {filteredDizimistas.slice(0, 50).map(d => (
                               <div
                                 key={d.id}
-                                className="px-3 py-2 cursor-pointer hover:bg-muted transition-colors"
+                                className="px-3 py-2 cursor-pointer hover:bg-muted transition-colors flex items-center justify-between gap-2"
+                                data-testid={`contrib-opcao-devoto-${d.id}`}
                                 onClick={() => {
                                   setFormData({ ...formData, dizimista_id: d.id, carne_numero: d.carne_numero || formData.carne_numero });
                                   setDizimistaSearch(d.nome);
                                   setDizimistaDropdownOpen(false);
                                 }}
                               >
-                                {d.nome}
+                                <span>{d.nome}</span>
+                                {d.carne_numero && <span className="text-xs text-muted-foreground whitespace-nowrap">Carnê {d.carne_numero}</span>}
                               </div>
                             ))}
                           </div>
