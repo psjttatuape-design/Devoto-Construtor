@@ -1061,6 +1061,7 @@ const DizimistasPage = () => {
                 <TableHeader className="sticky top-0 bg-background z-10">
                   <TableRow>
                     <TableHead>Nome</TableHead>
+                    <TableHead>Nº Carnê</TableHead>
                     {canEdit && <TableHead className="text-center">Editar</TableHead>}
                     <TableHead>Celular</TableHead>
                     <TableHead>Tel. Residencial</TableHead>
@@ -1075,13 +1076,13 @@ const DizimistasPage = () => {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={canEdit ? 10 : 9} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={canEdit ? 11 : 10} className="text-center py-8 text-muted-foreground">
                       Carregando...
                     </TableCell>
                   </TableRow>
                 ) : dizimistas.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={canEdit ? 10 : 9} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={canEdit ? 11 : 10} className="text-center py-8 text-muted-foreground">
                       Nenhum devoto cadastrado
                     </TableCell>
                   </TableRow>
@@ -1089,6 +1090,7 @@ const DizimistasPage = () => {
                   dizimistas.map((dizimista) => (
                     <TableRow key={dizimista.id} data-testid={`row-dizimista-${dizimista.id}`}>
                       <TableCell className="font-medium">{dizimista.nome}</TableCell>
+                      <TableCell data-testid={`carne-dizimista-${dizimista.id}`}>{dizimista.carne_numero || "-"}</TableCell>
                       {canEdit && (
                         <TableCell className="text-center">
                           <div className="flex items-center justify-center gap-1">
@@ -1144,7 +1146,7 @@ const DizimistasPage = () => {
               {!loading && dizimistas.length > 0 && (
                 <TableFooter className="sticky bottom-0 z-10" data-testid="devotos-table-footer">
                   <TableRow>
-                    <TableCell colSpan={canEdit ? 5 : 4} className="font-bold">TOTAL ({dizimistas.length} devoto(s))</TableCell>
+                    <TableCell colSpan={canEdit ? 6 : 5} className="font-bold">TOTAL ({dizimistas.length} devoto(s))</TableCell>
                     <TableCell className="text-right font-bold" data-testid="devotos-total-valor">
                       {dizimistas.reduce((s, d) => s + (d.valor_dizimo || 0), 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                     </TableCell>

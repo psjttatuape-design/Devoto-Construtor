@@ -37,6 +37,7 @@ Sistema de gestão de dízimos da Paróquia São Judas Tadeu (Tatuapé - SP).
 - Painel Geral: removido card "Total Arrecadado" e o item "Valor por parcela" do quadro Previsto x Recebido
 - Painel Geral: removido filtro "Mês Contribuição" (ficam Status e Nota)
 - Painel Geral: filtro Pagamento (Todos / Com pendência / Quitados) aplicado aos cards e ao Previsto x Recebido
+- Devotos: coluna "Nº Carnê" (carne_numero) na tabela, ao lado do Nome
 - Lint backend corrigido (import `status` não usado, `except` sem tipo)
 
 ## Backlog (herdado do PRD original)
