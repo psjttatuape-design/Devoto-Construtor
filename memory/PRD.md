@@ -39,6 +39,8 @@ Sistema de gestão de dízimos da Paróquia São Judas Tadeu (Tatuapé - SP).
 - Painel Geral: filtro Pagamento (Todos / Com pendência / Quitados) aplicado aos cards e ao Previsto x Recebido
 - Devotos: coluna "Nº Carnê" (carne_numero) na tabela, ao lado do Nome
 - Excel de Devotos: coluna "Nº Carnê" (col B); busca por nome também encontra pelo nº do carnê (param `nome` faz $or nome/carne_numero, regex escapado)
+- Ficha do Devoto (componente DevotoFicha/ParcelaCard): clique no nome abre dados, resumo Valor/Pago/Falta e grade de 10 parcelas (Paga com data/valor/meio ou Em aberto com previsto = Valor÷10)
+- Export Excel agora respeita a busca (param `nome`) e ordena por nome
 - Lint backend corrigido (import `status` não usado, `except` sem tipo)
 
 ## Backlog (herdado do PRD original)

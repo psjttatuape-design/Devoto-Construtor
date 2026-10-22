@@ -666,6 +666,7 @@ async def export_dizimistas_excel(
     nota: Optional[str] = None,
     mes_aniversario: Optional[int] = None,
     pendencia: Optional[str] = None,
+    nome: Optional[str] = None,
     current_user: dict = Depends(get_current_user)
 ):
     if not check_permission(current_user, "dizimistas", "view"):
@@ -676,8 +677,11 @@ async def export_dizimistas_excel(
         query["status"] = status
     if nota and nota != "todos":
         query["nota"] = nota
+    if nome:
+        termo = re.escape(nome.strip())
+        query["$or"] = [{"nome": {"$regex": termo, "$options": "i"}}, {"carne_numero": {"$regex": termo, "$options": "i"}}]
     
-    dizimistas = await db.dizimistas.find(query, {"_id": 0}).to_list(10000)
+    dizimistas = await db.dizimistas.find(query, {"_id": 0}).sort("nome", 1).to_list(10000)
     
     # Filter by birthday month
     if mes_aniversario:

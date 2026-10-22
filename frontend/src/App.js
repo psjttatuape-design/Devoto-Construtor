@@ -600,6 +600,75 @@ const Dashboard = () => {
 };
 
 // Dizimistas Page
+const brl = (v) => (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const dataBR = (d) => (d && d.split("-").length === 3 ? d.split("-").reverse().join("/") : d || "-");
+
+const ParcelaCard = ({ numero, valorParcela, pagamentos }) => {
+  const paga = pagamentos.length > 0;
+  return (
+    <div className={`rounded-lg border p-3 text-sm ${paga ? "border-green-300 bg-green-50" : "border-dashed bg-muted/30"}`} data-testid={`ficha-parcela-${numero}`}>
+      <div className="flex flex-col items-start gap-1 mb-1">
+        <span className="font-semibold whitespace-nowrap">Parcela {numero}</span>
+        <Badge variant="outline" className={`whitespace-nowrap ${paga ? "bg-green-100 text-green-700 border-green-300" : "text-muted-foreground"}`}>
+          {paga ? "Paga" : "Em aberto"}
+        </Badge>
+      </div>
+      {paga ? pagamentos.map((c) => (
+        <p key={c.id} className="text-xs text-green-800">{dataBR(c.data)} · {brl(c.valor)}{c.meio ? ` · ${c.meio}` : ""}</p>
+      )) : <p className="text-xs text-muted-foreground">Previsto: {brl(valorParcela)}</p>}
+    </div>
+  );
+};
+
+const DevotoFicha = ({ dizimista, onClose }) => {
+  const [contribs, setContribs] = useState([]);
+
+  useEffect(() => {
+    if (!dizimista) return;
+    axios.get(`${API}/contribuicoes?dizimista_id=${dizimista.id}`)
+      .then((r) => setContribs(r.data))
+      .catch(() => toast.error("Erro ao carregar parcelas"));
+  }, [dizimista]);
+
+  if (!dizimista) return null;
+  const valorParcela = (dizimista.valor_dizimo || 0) / 10;
+  const semParcela = contribs.filter((c) => !c.parcela || c.parcela < 1 || c.parcela > 10);
+  const endereco = [dizimista.logradouro, dizimista.numero, dizimista.complemento, dizimista.cep].filter(Boolean).join(", ");
+
+  return (
+    <Dialog open={!!dizimista} onOpenChange={(o) => { if (!o) { setContribs([]); onClose(); } }}>
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto" data-testid="ficha-devoto-dialog">
+        <DialogHeader>
+          <DialogTitle data-testid="ficha-devoto-nome">{dizimista.nome}</DialogTitle>
+          <DialogDescription>Carnê nº {dizimista.carne_numero || "-"} · {dizimista.status || "Ativo"}</DialogDescription>
+        </DialogHeader>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
+          <p><span className="text-muted-foreground">Celular:</span> {dizimista.telefone || "-"}</p>
+          <p><span className="text-muted-foreground">Tel. Residencial:</span> {dizimista.telefone_residencial || "-"}</p>
+          <p><span className="text-muted-foreground">Email:</span> {dizimista.email || "-"}</p>
+          <p className="md:col-span-3"><span className="text-muted-foreground">Endereço:</span> {endereco || "-"}</p>
+        </div>
+        <div className="grid grid-cols-3 gap-3 bg-muted/50 rounded-lg p-3">
+          <div><p className="text-xs text-muted-foreground">Valor</p><p className="text-lg font-bold" data-testid="ficha-valor">{brl(dizimista.valor_dizimo)}</p></div>
+          <div><p className="text-xs text-muted-foreground">Pago</p><p className="text-lg font-bold text-green-600" data-testid="ficha-pago">{brl(dizimista.total_pago)}</p></div>
+          <div><p className="text-xs text-muted-foreground">Falta</p><p className="text-lg font-bold text-red-600" data-testid="ficha-falta">{brl(dizimista.total_falta)}</p></div>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+          {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+            <ParcelaCard key={n} numero={n} valorParcela={valorParcela} pagamentos={contribs.filter((c) => c.parcela === n)} />
+          ))}
+        </div>
+        {semParcela.length > 0 && (
+          <div className="text-sm" data-testid="ficha-sem-parcela">
+            <p className="font-medium mb-1">Contribuições sem parcela informada</p>
+            {semParcela.map((c) => <p key={c.id} className="text-xs text-muted-foreground">{dataBR(c.data)} · {brl(c.valor)}{c.meio ? ` · ${c.meio}` : ""}</p>)}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+};
+
 const DizimistasPage = () => {
   const [dizimistas, setDizimistas] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -614,6 +683,7 @@ const DizimistasPage = () => {
     nota: "Novo", status: "Ativo"
   });
   const [filtros, setFiltros] = useState({ nota: "", status: "", nome: "", pendencia: "" });
+  const [fichaDevoto, setFichaDevoto] = useState(null);
   const [importing, setImporting] = useState(false);
   const fileInputRef = useRef(null);
   const { hasPermission } = useAuth();
@@ -754,6 +824,7 @@ const DizimistasPage = () => {
       if (filtros.status && filtros.status !== "todos") url += `status=${filtros.status}&`;
       if (filtros.nota && filtros.nota !== "todos") url += `nota=${filtros.nota}&`;
       if (filtros.pendencia && filtros.pendencia !== "todos") url += `pendencia=${filtros.pendencia}&`;
+      if (filtros.nome) url += `nome=${encodeURIComponent(filtros.nome)}&`;
       
       const response = await axios.get(url, { responseType: 'blob' });
       const blobUrl = window.URL.createObjectURL(new Blob([response.data]));
@@ -1037,6 +1108,7 @@ const DizimistasPage = () => {
                 <ul className="text-sm text-muted-foreground space-y-1">
                   <li>Status: {filtros.status && filtros.status !== "todos" ? filtros.status : "Todos"}</li>
                   <li>Nota: {filtros.nota && filtros.nota !== "todos" ? filtros.nota : "Todas"}</li>
+                  {filtros.nome && <li>Busca: {filtros.nome}</li>}
                   <li>Pagamento: {filtros.pendencia === "pendentes" ? "Com pendência" : filtros.pendencia === "quitados" ? "Quitados" : "Todos"}</li>
                 </ul>
               </div>
@@ -1089,7 +1161,11 @@ const DizimistasPage = () => {
                 ) : (
                   dizimistas.map((dizimista) => (
                     <TableRow key={dizimista.id} data-testid={`row-dizimista-${dizimista.id}`}>
-                      <TableCell className="font-medium">{dizimista.nome}</TableCell>
+                      <TableCell className="font-medium">
+                        <button type="button" onClick={() => setFichaDevoto(dizimista)} className="text-left hover:text-primary hover:underline underline-offset-2 transition-colors" data-testid={`btn-ficha-${dizimista.id}`}>
+                          {dizimista.nome}
+                        </button>
+                      </TableCell>
                       <TableCell data-testid={`carne-dizimista-${dizimista.id}`}>{dizimista.carne_numero || "-"}</TableCell>
                       {canEdit && (
                         <TableCell className="text-center">
@@ -1164,6 +1240,8 @@ const DizimistasPage = () => {
             </div>
           </CardContent>
         </Card>
+        <DevotoFicha dizimista={fichaDevoto} onClose={() => setFichaDevoto(null)} />
+
       </div>
     </Layout>
   );
