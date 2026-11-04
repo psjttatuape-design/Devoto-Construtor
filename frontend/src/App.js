@@ -1255,6 +1255,8 @@ const ContribuicoesPage = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingContribuicao, setEditingContribuicao] = useState(null);
   const [showDetailedList, setShowDetailedList] = useState(false);
+  const [buscaLista, setBuscaLista] = useState("");
+
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [contribuicaoToDelete, setContribuicaoToDelete] = useState(null);
   const [dizimistaSearch, setDizimistaSearch] = useState("");
@@ -1459,8 +1461,14 @@ const ContribuicoesPage = () => {
   };
 
   const canEdit = hasPermission("dizimistas", "edit");
+
   const totalContribuicoes = contribuicoes.reduce((sum, c) => sum + (c.valor || 0), 0);
   const dizimistasMap = Object.fromEntries(dizimistas.map((d) => [d.id, d]));
+  const termoLista = buscaLista.toLowerCase().trim();
+  const contribuicoesLista = !termoLista ? contribuicoes : contribuicoes.filter((c) =>
+    (c.dizimista_nome || "").toLowerCase().includes(termoLista) ||
+    (c.carne_numero || dizimistasMap[c.dizimista_id]?.carne_numero || "").toLowerCase().includes(termoLista)
+  );
 
   // Agrupar contribuições por mês de referência
   const contribuicoesPorMes = contribuicoes.reduce((acc, contrib) => {
@@ -1742,6 +1750,13 @@ const ContribuicoesPage = () => {
                 <div className="flex items-center gap-2">
                   <Label className="text-sm text-muted-foreground whitespace-nowrap">Filtrar por:</Label>
                 </div>
+                <Input
+                  placeholder="Buscar por nome ou nº do carnê..."
+                  value={buscaLista}
+                  onChange={(e) => setBuscaLista(e.target.value)}
+                  className="w-[260px]"
+                  data-testid="lista-detalhada-busca"
+                />
                 <Select 
                   value={filtros.dizimista_id || "todos"} 
                   onValueChange={(v) => setFiltros({...filtros, dizimista_id: v === "todos" ? "" : v})}
@@ -1777,14 +1792,14 @@ const ContribuicoesPage = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {contribuicoes.length === 0 ? (
+                {contribuicoesLista.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                       Nenhuma contribuição encontrada
                     </TableCell>
                   </TableRow>
                 ) : (
-                  contribuicoes.map((contrib) => {
+                  contribuicoesLista.map((contrib) => {
                     const devoto = dizimistasMap[contrib.dizimista_id];
                     return (
                     <TableRow key={contrib.id}>
