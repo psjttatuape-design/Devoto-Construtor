@@ -44,6 +44,7 @@ Sistema de gestão de dízimos da Paróquia São Judas Tadeu (Tatuapé - SP).
 - Nova Contribuição: busca de devoto por nome ou nº do carnê (lista mostra "Carnê N")
 - Versão V 1.0.3
 - V 1.4: subtítulo Painel Geral "Visão Geral do Sistema do Devoto Construtor"; Contribuições sem filtro Mês (topo e lista detalhada); Lista Detalhada com Nº Carnê, Valor Total (carnê) e Valor Pago (acumulado do devoto); Devotos sem coluna Tel. Residencial
+- Lista Detalhada: coluna "Valor Parcela" (valor do pagamento + nº parcela) ao lado de "Total Pago" (acumulado)
 - Lint backend corrigido (import `status` não usado, `except` sem tipo)
 
 ## Backlog (herdado do PRD original)

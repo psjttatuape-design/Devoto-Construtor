@@ -1770,7 +1770,8 @@ const ContribuicoesPage = () => {
                   <TableHead>Data</TableHead>
                   <TableHead>Nº Carnê</TableHead>
                   <TableHead className="text-right">Valor Total</TableHead>
-                  <TableHead className="text-right">Valor Pago</TableHead>
+                  <TableHead className="text-right">Valor Parcela</TableHead>
+                  <TableHead className="text-right">Total Pago</TableHead>
                   <TableHead>Meio</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
@@ -1778,7 +1779,7 @@ const ContribuicoesPage = () => {
               <TableBody>
                 {contribuicoes.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                       Nenhuma contribuição encontrada
                     </TableCell>
                   </TableRow>
@@ -1791,6 +1792,10 @@ const ContribuicoesPage = () => {
                       <TableCell>{formatDate(contrib.data)}</TableCell>
                       <TableCell data-testid={`contrib-carne-${contrib.id}`}>{contrib.carne_numero || devoto?.carne_numero || "—"}</TableCell>
                       <TableCell className="text-right" data-testid={`contrib-valor-total-${contrib.id}`}>{formatCurrency(devoto?.valor_dizimo || 0)}</TableCell>
+                      <TableCell className="text-right" data-testid={`contrib-valor-parcela-${contrib.id}`}>
+                        {formatCurrency(contrib.valor)}
+                        {contrib.parcela > 0 && <span className="block text-xs text-muted-foreground">Parcela {contrib.parcela}</span>}
+                      </TableCell>
                       <TableCell className="text-right font-semibold text-green-600" data-testid={`contrib-valor-pago-${contrib.id}`}>{formatCurrency(devoto?.total_pago || 0)}</TableCell>
                       <TableCell>{contrib.meio || "—"}</TableCell>
                       <TableCell className="text-right">
