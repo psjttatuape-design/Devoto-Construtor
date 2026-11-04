@@ -211,7 +211,7 @@ const LoginPage = () => {
           data-testid="app-version"
           className="absolute bottom-16 right-6 text-sm text-gray-500 font-semibold select-none z-10"
         >
-          V 1.0.3
+          V 1.4
         </span>
       </div>
     </div>
@@ -395,7 +395,7 @@ const Dashboard = () => {
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Painel Geral</h1>
-          <p className="text-muted-foreground">Visão geral do sistema de dízimos</p>
+          <p className="text-muted-foreground">Visão Geral do Sistema do Devoto Construtor</p>
         </div>
 
         {hasPermission("relatorios", "view") ? (
@@ -1136,7 +1136,6 @@ const DizimistasPage = () => {
                     <TableHead>Nº Carnê</TableHead>
                     {canEdit && <TableHead className="text-center">Editar</TableHead>}
                     <TableHead>Celular</TableHead>
-                    <TableHead>Tel. Residencial</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead className="text-right">Valor</TableHead>
                     <TableHead className="text-right">Pago</TableHead>
@@ -1148,13 +1147,13 @@ const DizimistasPage = () => {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={canEdit ? 11 : 10} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={canEdit ? 10 : 9} className="text-center py-8 text-muted-foreground">
                       Carregando...
                     </TableCell>
                   </TableRow>
                 ) : dizimistas.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={canEdit ? 11 : 10} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={canEdit ? 10 : 9} className="text-center py-8 text-muted-foreground">
                       Nenhum devoto cadastrado
                     </TableCell>
                   </TableRow>
@@ -1180,7 +1179,6 @@ const DizimistasPage = () => {
                         </TableCell>
                       )}
                       <TableCell>{dizimista.telefone || "-"}</TableCell>
-                      <TableCell>{dizimista.telefone_residencial || "-"}</TableCell>
                       <TableCell>{dizimista.email || "-"}</TableCell>
                       <TableCell className="text-right font-medium" data-testid={`valor-dizimista-${dizimista.id}`}>
                         {(dizimista.valor_dizimo || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
@@ -1222,7 +1220,7 @@ const DizimistasPage = () => {
               {!loading && dizimistas.length > 0 && (
                 <TableFooter className="sticky bottom-0 z-10" data-testid="devotos-table-footer">
                   <TableRow>
-                    <TableCell colSpan={canEdit ? 6 : 5} className="font-bold">TOTAL ({dizimistas.length} devoto(s))</TableCell>
+                    <TableCell colSpan={canEdit ? 5 : 4} className="font-bold">TOTAL ({dizimistas.length} devoto(s))</TableCell>
                     <TableCell className="text-right font-bold" data-testid="devotos-total-valor">
                       {dizimistas.reduce((s, d) => s + (d.valor_dizimo || 0), 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                     </TableCell>
@@ -1277,7 +1275,7 @@ const ContribuicoesPage = () => {
   };
   
   const [formData, setFormData] = useState(getDefaultFormData());
-  const [filtros, setFiltros] = useState({ dizimista_id: "", mes_referencia: "", ano: "" });
+  const [filtros, setFiltros] = useState({ dizimista_id: "", ano: "" });
   const { hasPermission, user } = useAuth();
   const isAdmin = user?.role === "admin";
 
@@ -1351,7 +1349,6 @@ const ContribuicoesPage = () => {
       // Fetch contribuicoes with filters
       let url = `${API}/contribuicoes?`;
       if (filtros.dizimista_id) url += `dizimista_id=${filtros.dizimista_id}&`;
-      if (filtros.mes_referencia && filtros.mes_referencia !== "todos") url += `mes_referencia=${filtros.mes_referencia}&`;
       
       const contribRes = await axios.get(url);
       setContribuicoes(contribRes.data);
@@ -1463,6 +1460,7 @@ const ContribuicoesPage = () => {
 
   const canEdit = hasPermission("dizimistas", "edit");
   const totalContribuicoes = contribuicoes.reduce((sum, c) => sum + (c.valor || 0), 0);
+  const dizimistasMap = Object.fromEntries(dizimistas.map((d) => [d.id, d]));
 
   // Agrupar contribuições por mês de referência
   const contribuicoesPorMes = contribuicoes.reduce((acc, contrib) => {
@@ -1706,17 +1704,6 @@ const ContribuicoesPage = () => {
               <div className="flex items-center gap-2">
                 <Label className="text-sm text-muted-foreground whitespace-nowrap">Filtrar por:</Label>
               </div>
-              <Select value={filtros.mes_referencia} onValueChange={(v) => setFiltros({...filtros, mes_referencia: v})}>
-                <SelectTrigger className="w-[150px]">
-                  <SelectValue placeholder="Mês" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="todos">Todos os Meses</SelectItem>
-                  {meses.map(m => (
-                    <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
               <Select value={filtros.ano} onValueChange={(v) => setFiltros({...filtros, ano: v})}>
                 <SelectTrigger className="w-[120px]">
                   <SelectValue placeholder="Ano" />
@@ -1728,8 +1715,8 @@ const ContribuicoesPage = () => {
                   ))}
                 </SelectContent>
               </Select>
-              {((filtros.mes_referencia && filtros.mes_referencia !== "todos") || (filtros.ano && filtros.ano !== "todos")) && (
-                <Button variant="ghost" size="sm" onClick={() => setFiltros({ dizimista_id: "", mes_referencia: "", ano: "" })}>
+              {(filtros.ano && filtros.ano !== "todos") && (
+                <Button variant="ghost" size="sm" onClick={() => setFiltros({ dizimista_id: "", ano: "" })}>
                   Limpar
                 </Button>
               )}
@@ -1756,20 +1743,6 @@ const ContribuicoesPage = () => {
                   <Label className="text-sm text-muted-foreground whitespace-nowrap">Filtrar por:</Label>
                 </div>
                 <Select 
-                  value={filtros.mes_referencia || "todos"} 
-                  onValueChange={(v) => setFiltros({...filtros, mes_referencia: v === "todos" ? "" : v})}
-                >
-                  <SelectTrigger className="w-[150px]">
-                    <SelectValue placeholder="Mês Ref." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="todos">Todos os Meses</SelectItem>
-                    {meses.map(m => (
-                      <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Select 
                   value={filtros.dizimista_id || "todos"} 
                   onValueChange={(v) => setFiltros({...filtros, dizimista_id: v === "todos" ? "" : v})}
                 >
@@ -1783,8 +1756,8 @@ const ContribuicoesPage = () => {
                     ))}
                   </SelectContent>
                 </Select>
-                {(filtros.mes_referencia || filtros.dizimista_id) && (
-                  <Button variant="ghost" size="sm" onClick={() => setFiltros({ dizimista_id: "", mes_referencia: "" })}>
+                {filtros.dizimista_id && (
+                  <Button variant="ghost" size="sm" onClick={() => setFiltros({ ...filtros, dizimista_id: "" })}>
                     Limpar Filtros
                   </Button>
                 )}
@@ -1795,8 +1768,9 @@ const ContribuicoesPage = () => {
                 <TableRow>
                   <TableHead>Devoto</TableHead>
                   <TableHead>Data</TableHead>
-                  <TableHead>Mês Ref.</TableHead>
-                  <TableHead>Valor</TableHead>
+                  <TableHead>Nº Carnê</TableHead>
+                  <TableHead className="text-right">Valor Total</TableHead>
+                  <TableHead className="text-right">Valor Pago</TableHead>
                   <TableHead>Meio</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
@@ -1804,19 +1778,20 @@ const ContribuicoesPage = () => {
               <TableBody>
                 {contribuicoes.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                       Nenhuma contribuição encontrada
                     </TableCell>
                   </TableRow>
                 ) : (
-                  contribuicoes.map((contrib) => (
+                  contribuicoes.map((contrib) => {
+                    const devoto = dizimistasMap[contrib.dizimista_id];
+                    return (
                     <TableRow key={contrib.id}>
                       <TableCell className="font-medium">{contrib.dizimista_nome || "—"}</TableCell>
                       <TableCell>{formatDate(contrib.data)}</TableCell>
-                      <TableCell>
-                        {contrib.mes_referencia ? meses.find(m => m.value === contrib.mes_referencia)?.label || contrib.mes_referencia : "—"}
-                      </TableCell>
-                      <TableCell className="font-semibold text-green-600">{formatCurrency(contrib.valor)}</TableCell>
+                      <TableCell data-testid={`contrib-carne-${contrib.id}`}>{contrib.carne_numero || devoto?.carne_numero || "—"}</TableCell>
+                      <TableCell className="text-right" data-testid={`contrib-valor-total-${contrib.id}`}>{formatCurrency(devoto?.valor_dizimo || 0)}</TableCell>
+                      <TableCell className="text-right font-semibold text-green-600" data-testid={`contrib-valor-pago-${contrib.id}`}>{formatCurrency(devoto?.total_pago || 0)}</TableCell>
                       <TableCell>{contrib.meio || "—"}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
@@ -1829,7 +1804,8 @@ const ContribuicoesPage = () => {
                         </div>
                       </TableCell>
                     </TableRow>
-                  ))
+                    );
+                  })
                 )}
               </TableBody>
             </Table>
