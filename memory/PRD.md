@@ -46,6 +46,8 @@ Sistema de gestão de dízimos da Paróquia São Judas Tadeu (Tatuapé - SP).
 - V 1.4: subtítulo Painel Geral "Visão Geral do Sistema do Devoto Construtor"; Contribuições sem filtro Mês (topo e lista detalhada); Lista Detalhada com Nº Carnê, Valor Total (carnê) e Valor Pago (acumulado do devoto); Devotos sem coluna Tel. Residencial
 - Lista Detalhada: coluna "Valor Parcela" (valor do pagamento + nº parcela) ao lado de "Total Pago" (acumulado)
 - Lista Detalhada: busca por nome ou nº do carnê (filtro no cliente, data-testid lista-detalhada-busca)
+- Painel Geral: relógio com data e hora (componente DataHoraAtual, atualiza a cada segundo)
+- Parcela 1 exibida como "1 / Única" (helper parcelaLabel: select da Nova Contribuição, ficha e lista detalhada)
 - Lint backend corrigido (import `status` não usado, `except` sem tipo)
 
 ## Backlog (herdado do PRD original)

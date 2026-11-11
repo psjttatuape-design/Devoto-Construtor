@@ -327,6 +327,21 @@ const Layout = ({ children }) => {
   );
 };
 
+const DataHoraAtual = () => {
+  const [agora, setAgora] = useState(new Date());
+  useEffect(() => {
+    const t = setInterval(() => setAgora(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const data = agora.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
+  return (
+    <div className="text-right rounded-lg border bg-card px-4 py-2" data-testid="painel-data-hora">
+      <p className="text-2xl font-bold tabular-nums" data-testid="painel-hora">{agora.toLocaleTimeString("pt-BR")}</p>
+      <p className="text-sm text-muted-foreground" data-testid="painel-data">{data.charAt(0).toUpperCase() + data.slice(1)}</p>
+    </div>
+  );
+};
+
 // Dashboard
 const Dashboard = () => {
   const [stats, setStats] = useState(null);
@@ -393,9 +408,12 @@ const Dashboard = () => {
   return (
     <Layout>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Painel Geral</h1>
-          <p className="text-muted-foreground">Visão Geral do Sistema do Devoto Construtor</p>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Painel Geral</h1>
+            <p className="text-muted-foreground">Visão Geral do Sistema do Devoto Construtor</p>
+          </div>
+          <DataHoraAtual />
         </div>
 
         {hasPermission("relatorios", "view") ? (
@@ -600,6 +618,7 @@ const Dashboard = () => {
 };
 
 // Dizimistas Page
+const parcelaLabel = (n) => (Number(n) === 1 ? "1 / Única" : n);
 const brl = (v) => (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dataBR = (d) => (d && d.split("-").length === 3 ? d.split("-").reverse().join("/") : d || "-");
 
@@ -608,7 +627,7 @@ const ParcelaCard = ({ numero, valorParcela, pagamentos }) => {
   return (
     <div className={`rounded-lg border p-3 text-sm ${paga ? "border-green-300 bg-green-50" : "border-dashed bg-muted/30"}`} data-testid={`ficha-parcela-${numero}`}>
       <div className="flex flex-col items-start gap-1 mb-1">
-        <span className="font-semibold whitespace-nowrap">Parcela {numero}</span>
+        <span className="font-semibold whitespace-nowrap">Parcela {parcelaLabel(numero)}</span>
         <Badge variant="outline" className={`whitespace-nowrap ${paga ? "bg-green-100 text-green-700 border-green-300" : "text-muted-foreground"}`}>
           {paga ? "Paga" : "Em aberto"}
         </Badge>
@@ -1659,7 +1678,7 @@ const ContribuicoesPage = () => {
                           <SelectContent>
                             <SelectItem value="nenhum">Selecione</SelectItem>
                             {[1,2,3,4,5,6,7,8,9,10].map(n => (
-                              <SelectItem key={n} value={String(n)}>{n}</SelectItem>
+                              <SelectItem key={n} value={String(n)}>{parcelaLabel(n)}</SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
@@ -1809,7 +1828,7 @@ const ContribuicoesPage = () => {
                       <TableCell className="text-right" data-testid={`contrib-valor-total-${contrib.id}`}>{formatCurrency(devoto?.valor_dizimo || 0)}</TableCell>
                       <TableCell className="text-right" data-testid={`contrib-valor-parcela-${contrib.id}`}>
                         {formatCurrency(contrib.valor)}
-                        {contrib.parcela > 0 && <span className="block text-xs text-muted-foreground">Parcela {contrib.parcela}</span>}
+                        {contrib.parcela > 0 && <span className="block text-xs text-muted-foreground">Parcela {parcelaLabel(contrib.parcela)}</span>}
                       </TableCell>
                       <TableCell className="text-right font-semibold text-green-600" data-testid={`contrib-valor-pago-${contrib.id}`}>{formatCurrency(devoto?.total_pago || 0)}</TableCell>
                       <TableCell>{contrib.meio || "—"}</TableCell>
