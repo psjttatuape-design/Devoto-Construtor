@@ -211,7 +211,7 @@ const LoginPage = () => {
           data-testid="app-version"
           className="absolute bottom-16 right-6 text-sm text-gray-500 font-semibold select-none z-10"
         >
-          V 1.4
+          V 1.5
         </span>
       </div>
     </div>
@@ -622,8 +622,19 @@ const parcelaLabel = (n) => (Number(n) === 1 ? "1 / Única" : n);
 const brl = (v) => (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dataBR = (d) => (d && d.split("-").length === 3 ? d.split("-").reverse().join("/") : d || "-");
 
-const ParcelaCard = ({ numero, valorParcela, pagamentos }) => {
+const ParcelaCard = ({ numero, valorParcela, pagamentos, quitadaUnica }) => {
   const paga = pagamentos.length > 0;
+  if (!paga && quitadaUnica) {
+    return (
+      <div className="rounded-lg border border-green-300 bg-green-50 p-3 text-sm" data-testid={`ficha-parcela-${numero}`}>
+        <div className="flex flex-col items-start gap-1 mb-1">
+          <span className="font-semibold whitespace-nowrap">Parcela {parcelaLabel(numero)}</span>
+          <Badge variant="outline" className="whitespace-nowrap bg-green-100 text-green-700 border-green-300">Quitada (Única)</Badge>
+        </div>
+        <p className="text-xs text-green-800">Paga na Parcela 1 / Única</p>
+      </div>
+    );
+  }
   return (
     <div className={`rounded-lg border p-3 text-sm ${paga ? "border-green-300 bg-green-50" : "border-dashed bg-muted/30"}`} data-testid={`ficha-parcela-${numero}`}>
       <div className="flex flex-col items-start gap-1 mb-1">
@@ -652,6 +663,8 @@ const DevotoFicha = ({ dizimista, onClose }) => {
   if (!dizimista) return null;
   const valorParcela = (dizimista.valor_dizimo || 0) / 10;
   const semParcela = contribs.filter((c) => !c.parcela || c.parcela < 1 || c.parcela > 10);
+  const pagoUnica = contribs.filter((c) => c.parcela === 1).reduce((sum, c) => sum + (c.valor || 0), 0);
+  const quitadaUnica = (dizimista.valor_dizimo || 0) > 0 && pagoUnica >= dizimista.valor_dizimo;
   const endereco = [dizimista.logradouro, dizimista.numero, dizimista.complemento, dizimista.cep].filter(Boolean).join(", ");
 
   return (
@@ -670,11 +683,11 @@ const DevotoFicha = ({ dizimista, onClose }) => {
         <div className="grid grid-cols-3 gap-3 bg-muted/50 rounded-lg p-3">
           <div><p className="text-xs text-muted-foreground">Valor</p><p className="text-lg font-bold" data-testid="ficha-valor">{brl(dizimista.valor_dizimo)}</p></div>
           <div><p className="text-xs text-muted-foreground">Pago</p><p className="text-lg font-bold text-green-600" data-testid="ficha-pago">{brl(dizimista.total_pago)}</p></div>
-          <div><p className="text-xs text-muted-foreground">Falta</p><p className="text-lg font-bold text-red-600" data-testid="ficha-falta">{brl(dizimista.total_falta)}</p></div>
+          <div><p className="text-xs text-muted-foreground">Falta</p><p className={`text-lg font-bold ${dizimista.total_falta > 0 ? "text-red-600" : "text-green-600"}`} data-testid="ficha-falta">{brl(dizimista.total_falta)}</p></div>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
           {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-            <ParcelaCard key={n} numero={n} valorParcela={valorParcela} pagamentos={contribs.filter((c) => c.parcela === n)} />
+            <ParcelaCard key={n} numero={n} valorParcela={valorParcela} quitadaUnica={quitadaUnica && n > 1} pagamentos={contribs.filter((c) => c.parcela === n)} />
           ))}
         </div>
         {semParcela.length > 0 && (
@@ -1206,7 +1219,9 @@ const DizimistasPage = () => {
                         {(dizimista.total_pago || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                       </TableCell>
                       <TableCell className={`text-right ${dizimista.total_falta > 0 ? "text-red-600 font-medium" : "text-muted-foreground"}`} data-testid={`falta-dizimista-${dizimista.id}`}>
-                        {(dizimista.total_falta || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                        {(dizimista.valor_dizimo || 0) > 0 && !dizimista.total_falta ? (
+                          <Badge variant="outline" className="bg-green-100 text-green-700 border-green-300" data-testid={`quitado-dizimista-${dizimista.id}`}>Quitado</Badge>
+                        ) : (dizimista.total_falta || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                       </TableCell>
                       <TableCell>
                         <Badge 

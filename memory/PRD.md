@@ -48,6 +48,7 @@ Sistema de gestão de dízimos da Paróquia São Judas Tadeu (Tatuapé - SP).
 - Lista Detalhada: busca por nome ou nº do carnê (filtro no cliente, data-testid lista-detalhada-busca)
 - Painel Geral: relógio com data e hora (componente DataHoraAtual, atualiza a cada segundo)
 - Parcela 1 exibida como "1 / Única" (helper parcelaLabel: select da Nova Contribuição, ficha e lista detalhada)
+- V 1.5: Pagamento único — se Parcela 1 / Única ≥ valor do carnê, ficha marca parcelas 2–10 como "Quitada (Única)"; tabela de Devotos mostra selo "Quitado" na coluna Falta quando falta = 0
 - Lint backend corrigido (import `status` não usado, `except` sem tipo)
 
 ## Backlog (herdado do PRD original)
