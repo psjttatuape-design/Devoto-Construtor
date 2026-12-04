@@ -51,6 +51,7 @@ Sistema de gestão de dízimos da Paróquia São Judas Tadeu (Tatuapé - SP).
 - V 1.5: Pagamento único — se Parcela 1 / Única ≥ valor do carnê, ficha marca parcelas 2–10 como "Quitada (Única)"; tabela de Devotos mostra selo "Quitado" na coluna Falta quando falta = 0
 - Status automático (backend `calcular_status`/`update_all_dizimistas_status`, roda em GET /dizimistas, export e /relatorios/resumo): Inativo = valor 0; Pendente = não quitado e >60 dias sem contribuição (ou >60 dias do cadastro sem nenhuma); Ativo = demais (Total − Pendentes − Inativos). Status salvo no devoto.
 - Ficha do Devoto: clicar na parcela abre formulário (data, valor, meio) para incluir, alterar ou excluir contribuição; tabela atualiza após salvar
+- Versão Vrs 1.6
 - Lint backend corrigido (import `status` não usado, `except` sem tipo)
 
 ## Backlog (herdado do PRD original)
