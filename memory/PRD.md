@@ -52,6 +52,7 @@ Sistema de gestão de dízimos da Paróquia São Judas Tadeu (Tatuapé - SP).
 - Status automático (backend `calcular_status`/`update_all_dizimistas_status`, roda em GET /dizimistas, export e /relatorios/resumo): Inativo = valor 0; Pendente = não quitado e >60 dias sem contribuição (ou >60 dias do cadastro sem nenhuma); Ativo = demais (Total − Pendentes − Inativos). Status salvo no devoto.
 - Ficha do Devoto: clicar na parcela abre formulário (data, valor, meio) para incluir, alterar ou excluir contribuição; tabela atualiza após salvar
 - Versão Vrs 1.6
+- Regra de status revisada: Inativo = nenhuma parcela paga (inclusive recém-cadastrado) OU valor do carnê ≤ R$ 0,01; Pendente = já pagou algo, não quitado, >60 dias desde a última contribuição; Ativo = demais
 - Lint backend corrigido (import `status` não usado, `except` sem tipo)
 
 ## Backlog (herdado do PRD original)

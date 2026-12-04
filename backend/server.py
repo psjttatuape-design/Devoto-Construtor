@@ -974,12 +974,11 @@ def _parse_date(value: str):
 
 def calcular_status(d: dict, ultima, total_pago: float, hoje) -> str:
     valor = float(d.get("valor_dizimo") or 0)
-    if valor <= 0:
+    if valor <= 0.01 or total_pago <= 0:
         return "Inativo"
     if total_pago >= valor:
         return "Ativo"
-    referencia = ultima or _parse_date(d.get("created_at"))
-    if referencia and (hoje - referencia).days > DIAS_PENDENTE:
+    if ultima and (hoje - ultima).days > DIAS_PENDENTE:
         return "Pendente"
     return "Ativo"
 

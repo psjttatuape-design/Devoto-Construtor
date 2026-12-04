@@ -448,7 +448,7 @@ const Dashboard = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="text-3xl font-bold text-yellow-600">{loading ? "-" : stats?.dizimistas_pendentes || 0}</div>
-                  <p className="text-xs text-muted-foreground mt-1">Sem contribuição há mais de 60 dias</p>
+                  <p className="text-xs text-muted-foreground mt-1">Pagou, mas está há mais de 60 dias sem pagar</p>
                 </CardContent>
               </Card>
 
@@ -459,7 +459,7 @@ const Dashboard = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="text-3xl font-bold text-red-600">{loading ? "-" : stats?.dizimistas_inativos || 0}</div>
-                  <p className="text-xs text-muted-foreground mt-1">Valor do carnê igual a zero</p>
+                  <p className="text-xs text-muted-foreground mt-1">Nenhuma parcela paga ou valor até R$ 0,01</p>
                 </CardContent>
               </Card>
             </div>
