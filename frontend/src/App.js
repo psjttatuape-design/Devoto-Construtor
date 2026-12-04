@@ -437,7 +437,7 @@ const Dashboard = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="text-3xl font-bold text-green-600">{loading ? "-" : stats?.dizimistas_ativos || 0}</div>
-                  <p className="text-xs text-muted-foreground mt-1">Contribuindo regularmente</p>
+                  <p className="text-xs text-muted-foreground mt-1">Total − Pendentes − Inativos</p>
                 </CardContent>
               </Card>
 
@@ -448,7 +448,7 @@ const Dashboard = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="text-3xl font-bold text-yellow-600">{loading ? "-" : stats?.dizimistas_pendentes || 0}</div>
-                  <p className="text-xs text-muted-foreground mt-1">Aguardando contribuição</p>
+                  <p className="text-xs text-muted-foreground mt-1">Sem contribuição há mais de 60 dias</p>
                 </CardContent>
               </Card>
 
@@ -459,7 +459,7 @@ const Dashboard = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="text-3xl font-bold text-red-600">{loading ? "-" : stats?.dizimistas_inativos || 0}</div>
-                  <p className="text-xs text-muted-foreground mt-1">Sem contribuição recente</p>
+                  <p className="text-xs text-muted-foreground mt-1">Valor do carnê igual a zero</p>
                 </CardContent>
               </Card>
             </div>
@@ -622,53 +622,119 @@ const parcelaLabel = (n) => (Number(n) === 1 ? "1 / Única" : n);
 const brl = (v) => (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dataBR = (d) => (d && d.split("-").length === 3 ? d.split("-").reverse().join("/") : d || "-");
 
-const ParcelaCard = ({ numero, valorParcela, pagamentos, quitadaUnica }) => {
+const ParcelaCard = ({ numero, valorParcela, pagamentos, quitadaUnica, onSelect, selected }) => {
   const paga = pagamentos.length > 0;
-  if (!paga && quitadaUnica) {
-    return (
-      <div className="rounded-lg border border-green-300 bg-green-50 p-3 text-sm" data-testid={`ficha-parcela-${numero}`}>
-        <div className="flex flex-col items-start gap-1 mb-1">
-          <span className="font-semibold whitespace-nowrap">Parcela {parcelaLabel(numero)}</span>
-          <Badge variant="outline" className="whitespace-nowrap bg-green-100 text-green-700 border-green-300">Quitada (Única)</Badge>
-        </div>
-        <p className="text-xs text-green-800">Paga na Parcela 1 / Única</p>
-      </div>
-    );
-  }
+  const unica = !paga && quitadaUnica;
+  const cor = paga || unica ? "border-green-300 bg-green-50" : "border-dashed bg-muted/30";
   return (
-    <div className={`rounded-lg border p-3 text-sm ${paga ? "border-green-300 bg-green-50" : "border-dashed bg-muted/30"}`} data-testid={`ficha-parcela-${numero}`}>
+    <button type="button" disabled={!onSelect} onClick={onSelect}
+      className={`rounded-lg border p-3 text-sm text-left transition-[box-shadow,transform] ${cor} ${onSelect ? "hover:shadow-md hover:-translate-y-0.5 cursor-pointer" : "cursor-default"} ${selected ? "ring-2 ring-primary" : ""}`}
+      data-testid={`ficha-parcela-${numero}`}>
       <div className="flex flex-col items-start gap-1 mb-1">
         <span className="font-semibold whitespace-nowrap">Parcela {parcelaLabel(numero)}</span>
-        <Badge variant="outline" className={`whitespace-nowrap ${paga ? "bg-green-100 text-green-700 border-green-300" : "text-muted-foreground"}`}>
-          {paga ? "Paga" : "Em aberto"}
+        <Badge variant="outline" className={`whitespace-nowrap ${paga || unica ? "bg-green-100 text-green-700 border-green-300" : "text-muted-foreground"}`}>
+          {paga ? "Paga" : unica ? "Quitada (Única)" : "Em aberto"}
         </Badge>
       </div>
       {paga ? pagamentos.map((c) => (
         <p key={c.id} className="text-xs text-green-800">{dataBR(c.data)} · {brl(c.valor)}{c.meio ? ` · ${c.meio}` : ""}</p>
-      )) : <p className="text-xs text-muted-foreground">Previsto: {brl(valorParcela)}</p>}
-    </div>
+      )) : <p className="text-xs text-muted-foreground">{unica ? "Paga na Parcela 1 / Única" : `Previsto: ${brl(valorParcela)}`}</p>}
+    </button>
   );
 };
 
-const DevotoFicha = ({ dizimista, onClose }) => {
-  const [contribs, setContribs] = useState([]);
+const hojeISO = () => new Date().toISOString().slice(0, 10);
 
-  useEffect(() => {
+const ParcelaForm = ({ dizimista, parcela, contrib, onSaved, onCancel }) => {
+  const [form, setForm] = useState({ data: contrib?.data || hojeISO(), valor: contrib?.valor ?? "", meio: contrib?.meio || "" });
+  const [saving, setSaving] = useState(false);
+
+  const salvar = async (e) => {
+    e.preventDefault();
+    const valor = parseFloat(String(form.valor).replace(",", "."));
+    if (!valor || valor <= 0) { toast.error("Informe um valor maior que zero"); return; }
+    setSaving(true);
+    try {
+      const payload = { valor, data: form.data, meio: form.meio, parcela, carne_numero: dizimista.carne_numero || "" };
+      if (contrib) await axios.put(`${API}/contribuicoes/${contrib.id}`, payload);
+      else await axios.post(`${API}/contribuicoes`, { ...payload, dizimista_id: dizimista.id });
+      toast.success(contrib ? "Contribuição alterada" : "Contribuição incluída");
+      onSaved();
+    } catch (err) {
+      toast.error(err.response?.data?.detail || "Erro ao salvar contribuição");
+    } finally { setSaving(false); }
+  };
+
+  const excluir = async () => {
+    if (!window.confirm("Excluir esta contribuição?")) return;
+    try {
+      await axios.delete(`${API}/contribuicoes/${contrib.id}`);
+      toast.success("Contribuição excluída");
+      onSaved();
+    } catch { toast.error("Erro ao excluir contribuição"); }
+  };
+
+  return (
+    <form onSubmit={salvar} className="rounded-lg border bg-card p-4 space-y-3 animate-fade-in" data-testid="ficha-parcela-form">
+      <p className="font-semibold">{contrib ? "Alterar" : "Incluir"} contribuição · Parcela {parcelaLabel(parcela)}</p>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="space-y-1">
+          <Label>Data</Label>
+          <Input type="date" value={form.data} onChange={(e) => setForm({ ...form, data: e.target.value })} required data-testid="ficha-form-data" />
+        </div>
+        <div className="space-y-1">
+          <Label>Valor (R$)</Label>
+          <Input type="number" step="0.01" min="0" value={form.valor} onChange={(e) => setForm({ ...form, valor: e.target.value })} required data-testid="ficha-form-valor" />
+        </div>
+        <div className="space-y-1">
+          <Label>Meio</Label>
+          <Select value={form.meio || "nenhum"} onValueChange={(v) => setForm({ ...form, meio: v === "nenhum" ? "" : v })}>
+            <SelectTrigger data-testid="ficha-form-meio"><SelectValue placeholder="Selecione" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="nenhum">Selecione</SelectItem>
+              <SelectItem value="Envelope">Envelope</SelectItem>
+              <SelectItem value="Pix/Depósito">Pix/Depósito</SelectItem>
+              <SelectItem value="Presencial">Presencial</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2 justify-end">
+        {contrib && <Button type="button" variant="ghost" className="text-destructive mr-auto" onClick={excluir} data-testid="ficha-form-excluir">Excluir</Button>}
+        <Button type="button" variant="outline" onClick={onCancel} data-testid="ficha-form-cancelar">Cancelar</Button>
+        <Button type="submit" disabled={saving} data-testid="ficha-form-salvar">{saving ? "Salvando..." : "Salvar"}</Button>
+      </div>
+    </form>
+  );
+};
+
+const DevotoFicha = ({ dizimista, onClose, onChanged, canEdit }) => {
+  const [contribs, setContribs] = useState([]);
+  const [editando, setEditando] = useState(null);
+
+  const carregar = useCallback(() => {
     if (!dizimista) return;
     axios.get(`${API}/contribuicoes?dizimista_id=${dizimista.id}`)
       .then((r) => setContribs(r.data))
       .catch(() => toast.error("Erro ao carregar parcelas"));
   }, [dizimista]);
 
+  useEffect(() => { carregar(); }, [carregar]);
+
   if (!dizimista) return null;
-  const valorParcela = (dizimista.valor_dizimo || 0) / 10;
+  const valor = dizimista.valor_dizimo || 0;
+  const valorParcela = valor / 10;
+  const totalPago = contribs.reduce((sum, c) => sum + (c.valor || 0), 0);
+  const falta = Math.max(valor - totalPago, 0);
   const semParcela = contribs.filter((c) => !c.parcela || c.parcela < 1 || c.parcela > 10);
   const pagoUnica = contribs.filter((c) => c.parcela === 1).reduce((sum, c) => sum + (c.valor || 0), 0);
-  const quitadaUnica = (dizimista.valor_dizimo || 0) > 0 && pagoUnica >= dizimista.valor_dizimo;
+  const quitadaUnica = valor > 0 && pagoUnica >= valor;
   const endereco = [dizimista.logradouro, dizimista.numero, dizimista.complemento, dizimista.cep].filter(Boolean).join(", ");
 
+  const aoSalvar = () => { setEditando(null); carregar(); onChanged(); };
+
   return (
-    <Dialog open={!!dizimista} onOpenChange={(o) => { if (!o) { setContribs([]); onClose(); } }}>
+    <Dialog open={!!dizimista} onOpenChange={(o) => { if (!o) { setContribs([]); setEditando(null); onClose(); } }}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto" data-testid="ficha-devoto-dialog">
         <DialogHeader>
           <DialogTitle data-testid="ficha-devoto-nome">{dizimista.nome}</DialogTitle>
@@ -681,15 +747,25 @@ const DevotoFicha = ({ dizimista, onClose }) => {
           <p className="md:col-span-3"><span className="text-muted-foreground">Endereço:</span> {endereco || "-"}</p>
         </div>
         <div className="grid grid-cols-3 gap-3 bg-muted/50 rounded-lg p-3">
-          <div><p className="text-xs text-muted-foreground">Valor</p><p className="text-lg font-bold" data-testid="ficha-valor">{brl(dizimista.valor_dizimo)}</p></div>
-          <div><p className="text-xs text-muted-foreground">Pago</p><p className="text-lg font-bold text-green-600" data-testid="ficha-pago">{brl(dizimista.total_pago)}</p></div>
-          <div><p className="text-xs text-muted-foreground">Falta</p><p className={`text-lg font-bold ${dizimista.total_falta > 0 ? "text-red-600" : "text-green-600"}`} data-testid="ficha-falta">{brl(dizimista.total_falta)}</p></div>
+          <div><p className="text-xs text-muted-foreground">Valor</p><p className="text-lg font-bold" data-testid="ficha-valor">{brl(valor)}</p></div>
+          <div><p className="text-xs text-muted-foreground">Pago</p><p className="text-lg font-bold text-green-600" data-testid="ficha-pago">{brl(totalPago)}</p></div>
+          <div><p className="text-xs text-muted-foreground">Falta</p><p className={`text-lg font-bold ${falta > 0 ? "text-red-600" : "text-green-600"}`} data-testid="ficha-falta">{brl(falta)}</p></div>
         </div>
+        {canEdit && <p className="text-xs text-muted-foreground">Clique em uma parcela para incluir ou alterar a contribuição.</p>}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
-          {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-            <ParcelaCard key={n} numero={n} valorParcela={valorParcela} quitadaUnica={quitadaUnica && n > 1} pagamentos={contribs.filter((c) => c.parcela === n)} />
-          ))}
+          {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => {
+            const pagamentos = contribs.filter((c) => c.parcela === n);
+            return (
+              <ParcelaCard key={n} numero={n} valorParcela={valorParcela} quitadaUnica={quitadaUnica && n > 1} pagamentos={pagamentos}
+                selected={editando?.parcela === n}
+                onSelect={canEdit ? () => setEditando({ parcela: n, contrib: pagamentos[0] || null }) : undefined} />
+            );
+          })}
         </div>
+        {editando && (
+          <ParcelaForm key={`${editando.parcela}-${editando.contrib?.id || "novo"}`} dizimista={dizimista} parcela={editando.parcela}
+            contrib={editando.contrib} onSaved={aoSalvar} onCancel={() => setEditando(null)} />
+        )}
         {semParcela.length > 0 && (
           <div className="text-sm" data-testid="ficha-sem-parcela">
             <p className="font-medium mb-1">Contribuições sem parcela informada</p>
@@ -1272,7 +1348,7 @@ const DizimistasPage = () => {
             </div>
           </CardContent>
         </Card>
-        <DevotoFicha dizimista={fichaDevoto} onClose={() => setFichaDevoto(null)} />
+        <DevotoFicha dizimista={fichaDevoto} onClose={() => setFichaDevoto(null)} onChanged={fetchDizimistas} canEdit={canEdit} />
 
       </div>
     </Layout>

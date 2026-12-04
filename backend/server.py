@@ -671,6 +671,7 @@ async def export_dizimistas_excel(
 ):
     if not check_permission(current_user, "dizimistas", "view"):
         raise HTTPException(status_code=403, detail="Sem permissão")
+    await update_all_dizimistas_status()
     
     query = {}
     if status and status != "todos":
@@ -790,6 +791,7 @@ async def list_dizimistas(
 ):
     if not check_permission(current_user, "dizimistas", "view"):
         raise HTTPException(status_code=403, detail="Sem permissão para visualizar devotos")
+    await update_all_dizimistas_status()
     
     query = {}
     if nota and nota != "todos":
@@ -927,10 +929,7 @@ async def create_contribuicao(data: ContribuicaoCreate, current_user: dict = Dep
     # Update dizimista status to Ativo and ultima_contribuicao
     await db.dizimistas.update_one(
         {"id": data.dizimista_id},
-        {"$set": {
-            "status": "Ativo",
-            "ultima_contribuicao": contribuicao_data["data"]
-        }}
+        {"$set": {"ultima_contribuicao": contribuicao_data["data"]}}
     )
     
     return contribuicao
@@ -962,42 +961,39 @@ async def delete_contribuicao(contribuicao_id: str, current_user: dict = Depends
     
     return {"message": "Contribuição excluída"}
 
-# Update dizimistas status based on contributions
+# Status automático: Inativo (valor 0), Pendente (60 dias sem contribuição), Ativo (demais)
+DIAS_PENDENTE = 60
+
+
+def _parse_date(value: str):
+    try:
+        return datetime.fromisoformat(str(value)[:10]).date()
+    except (ValueError, TypeError):
+        return None
+
+
+def calcular_status(d: dict, ultima, total_pago: float, hoje) -> str:
+    valor = float(d.get("valor_dizimo") or 0)
+    if valor <= 0:
+        return "Inativo"
+    if total_pago >= valor:
+        return "Ativo"
+    referencia = ultima or _parse_date(d.get("created_at"))
+    if referencia and (hoje - referencia).days > DIAS_PENDENTE:
+        return "Pendente"
+    return "Ativo"
+
+
 async def update_all_dizimistas_status():
-    """Update status of all dizimistas based on their last contribution date"""
-    now = datetime.now(timezone.utc)
-    dizimistas = await db.dizimistas.find({}, {"_id": 0}).to_list(10000)
-    
+    hoje = datetime.now(timezone.utc).date()
+    pipeline = [{"$group": {"_id": "$dizimista_id", "ultima": {"$max": "$data"}, "total": {"$sum": "$valor"}}}]
+    agg = {r["_id"]: r async for r in db.contribuicoes.aggregate(pipeline)}
+    dizimistas = await db.dizimistas.find({}, {"_id": 0, "id": 1, "valor_dizimo": 1, "created_at": 1, "status": 1}).to_list(100000)
     for d in dizimistas:
-        ultima = d.get("ultima_contribuicao", "")
-        if not ultima:
-            # Check contributions collection for this dizimista
-            last_contrib = await db.contribuicoes.find_one(
-                {"dizimista_id": d["id"]},
-                sort=[("data", -1)]
-            )
-            if last_contrib:
-                ultima = last_contrib.get("data", "")
-        
-        if ultima:
-            try:
-                last_date = datetime.fromisoformat(ultima.replace("Z", "+00:00"))
-                months_diff = (now.year - last_date.year) * 12 + (now.month - last_date.month)
-                
-                if months_diff >= 6:
-                    new_status = "Inativo"
-                elif months_diff >= 2:
-                    new_status = "Pendente"
-                else:
-                    new_status = "Ativo"
-                
-                if d.get("status") != new_status:
-                    await db.dizimistas.update_one(
-                        {"id": d["id"]},
-                        {"$set": {"status": new_status, "ultima_contribuicao": ultima}}
-                    )
-            except Exception:
-                pass
+        info = agg.get(d.get("id"), {})
+        novo = calcular_status(d, _parse_date(info.get("ultima")), float(info.get("total") or 0), hoje)
+        if d.get("status") != novo:
+            await db.dizimistas.update_one({"id": d["id"]}, {"$set": {"status": novo}})
 
 @api_router.post("/dizimistas/atualizar-status")
 async def trigger_status_update(current_user: dict = Depends(get_current_user)):
@@ -1020,6 +1016,7 @@ async def get_resumo(
 ):
     if not check_permission(current_user, "relatorios", "view"):
         raise HTTPException(status_code=403, detail="Sem permissão para visualizar relatórios")
+    await update_all_dizimistas_status()
     
     # Get dizimistas with optional filters
     diz_query = {}
