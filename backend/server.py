@@ -1,3 +1,4 @@
+from pymongo import UpdateOne
 import re
 from fastapi import FastAPI, APIRouter, HTTPException, Depends, UploadFile, File
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -27,7 +28,7 @@ client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
 # Security
-SECRET_KEY = os.environ.get('JWT_SECRET', 'igreja-dizimistas-secret-key-2024')
+SECRET_KEY = os.environ['JWT_SECRET']
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_HOURS = 24
 
@@ -335,7 +336,7 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
         return user
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token expirado")
-    except jwt.JWTError:
+    except jwt.PyJWTError:
         raise HTTPException(status_code=401, detail="Token inválido")
 
 def check_permission(user: dict, resource: str, action: str) -> bool:
@@ -567,7 +568,7 @@ async def import_dizimistas_excel(file: UploadFile = File(...), current_user: di
             return val if val is not None else default
         return default
     
-    imported = 0
+    novos = []
     errors = []
     
     for row_num, row in enumerate(ws.iter_rows(min_row=2, values_only=True), 2):
@@ -640,12 +641,13 @@ async def import_dizimistas_excel(file: UploadFile = File(...), current_user: di
                 "data_cadastro": datetime.now(timezone.utc).isoformat(),
                 "ultima_contribuicao": ""
             }
-            await db.dizimistas.insert_one(dizimista)
-            imported += 1
+            novos.append(dizimista)
         except Exception as e:
             errors.append(f"Linha {row_num}: {str(e)}")
     
-    return {"imported": imported, "errors": errors}
+    if novos:
+        await db.dizimistas.insert_many(novos)
+    return {"imported": len(novos), "errors": errors}
 
 async def attach_pagamentos(dizimistas: list, pendencia: Optional[str] = None) -> list:
     pipeline = [{"$group": {"_id": "$dizimista_id", "total": {"$sum": "$valor"}}}]
@@ -988,11 +990,14 @@ async def update_all_dizimistas_status():
     pipeline = [{"$group": {"_id": "$dizimista_id", "ultima": {"$max": "$data"}, "total": {"$sum": "$valor"}}}]
     agg = {r["_id"]: r async for r in db.contribuicoes.aggregate(pipeline)}
     dizimistas = await db.dizimistas.find({}, {"_id": 0, "id": 1, "valor_dizimo": 1, "created_at": 1, "status": 1}).to_list(100000)
+    ops = []
     for d in dizimistas:
         info = agg.get(d.get("id"), {})
         novo = calcular_status(d, _parse_date(info.get("ultima")), float(info.get("total") or 0), hoje)
         if d.get("status") != novo:
-            await db.dizimistas.update_one({"id": d["id"]}, {"$set": {"status": novo}})
+            ops.append(UpdateOne({"id": d["id"]}, {"$set": {"status": novo}}))
+    if ops:
+        await db.dizimistas.bulk_write(ops, ordered=False)
 
 @api_router.post("/dizimistas/atualizar-status")
 async def trigger_status_update(current_user: dict = Depends(get_current_user)):
@@ -1024,12 +1029,12 @@ async def get_resumo(
     if nota and nota != "todos":
         diz_query["nota"] = nota
     
-    dizimistas = await db.dizimistas.find(diz_query, {"_id": 0}).to_list(10000)
+    campos = {"_id": 0, "id": 1, "status": 1, "nota": 1, "valor_dizimo": 1}
+    all_dizimistas = await db.dizimistas.find({}, campos).to_list(100000)
+    dizimistas = [d for d in all_dizimistas if all(d.get(k) == v for k, v in diz_query.items())]
     dizimistas_ids = set(d["id"] for d in dizimistas)
     total_dizimistas = len(dizimistas)
     
-    # Count by status (always from all dizimistas, not filtered)
-    all_dizimistas = await db.dizimistas.find({}, {"_id": 0}).to_list(10000)
     dizimistas_ativos = len([d for d in all_dizimistas if d.get("status") == "Ativo"])
     dizimistas_pendentes = len([d for d in all_dizimistas if d.get("status") == "Pendente"])
     dizimistas_inativos = len([d for d in all_dizimistas if d.get("status") == "Inativo"])
@@ -1042,7 +1047,7 @@ async def get_resumo(
     total_valor_dizimo = sum(d.get("valor_dizimo", 0) for d in all_dizimistas if d.get("status") == "Ativo")
     
     # Get contributions
-    contribuicoes = await db.contribuicoes.find({}, {"_id": 0}).to_list(10000)
+    contribuicoes = await db.contribuicoes.find({}, {"_id": 0, "dizimista_id": 1, "data": 1, "valor": 1, "mes_referencia": 1}).to_list(100000)
     valores_mensais = await db.valores_mensais.find({}, {"_id": 0}).to_list(10000)
     
     # Filter contributions by dizimista (if status/nota filters applied)
@@ -1204,25 +1209,18 @@ async def sincronizar_contribuicoes_valores_mensais(current_user: dict = Depends
         totais[key] += contrib.get("valor", 0)
     
     # Atualizar valores mensais
-    atualizados = 0
-    for (mes, ano), valor in totais.items():
-        existing = await db.valores_mensais.find_one({"mes": mes, "ano": ano})
-        if existing:
-            await db.valores_mensais.update_one(
-                {"mes": mes, "ano": ano},
-                {"$set": {"valor": valor, "observacao": "Atualizado via contribuições"}}
-            )
-        else:
-            novo_valor = {
-                "id": str(uuid.uuid4()),
-                "mes": mes,
-                "ano": ano,
-                "valor": valor,
-                "observacao": "Criado via contribuições",
-                "created_at": datetime.now(timezone.utc).isoformat()
-            }
-            await db.valores_mensais.insert_one(novo_valor)
-        atualizados += 1
+    ops = [
+        UpdateOne(
+            {"mes": mes, "ano": ano},
+            {"$set": {"valor": valor, "observacao": "Atualizado via contribuições"},
+             "$setOnInsert": {"id": str(uuid.uuid4()), "created_at": datetime.now(timezone.utc).isoformat()}},
+            upsert=True,
+        )
+        for (mes, ano), valor in totais.items()
+    ]
+    if ops:
+        await db.valores_mensais.bulk_write(ops, ordered=False)
+    atualizados = len(ops)
     
     return {"message": f"{atualizados} meses atualizados com sucesso", "totais": {f"{m}/{a}": v for (m, a), v in totais.items()}}
 
@@ -1513,20 +1511,25 @@ async def gerar_quinzenas(payload: dict, current_user: dict = Depends(get_curren
     if not data_inicial_str:
         raise HTTPException(status_code=400, detail="data_inicial obrigatória")
     dt = datetime.strptime(data_inicial_str, "%Y-%m-%d")
-    created = []
-    for i in range(quantidade):
-        item = FluxoQuinzenal(
+    created = [
+        FluxoQuinzenal(
             data=(dt + timedelta(days=14*i)).strftime("%Y-%m-%d"),
             saldo_inicial=saldo_inicial if i == 0 else 0.0
         ).model_dump()
-        await db.fluxo_quinzenal.insert_one(item)
-        item.pop("_id", None)
-        created.append(item)
+        for i in range(quantidade)
+    ]
+    if created:
+        await db.fluxo_quinzenal.insert_many([dict(c) for c in created])
     return {"created": len(created), "items": created}
 
 
 
 app.include_router(api_router)
+
+
+@app.get("/health")
+async def root_health():
+    return {"status": "healthy"}
 
 logging.basicConfig(
     level=logging.INFO,
