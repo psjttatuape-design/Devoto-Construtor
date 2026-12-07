@@ -59,6 +59,7 @@ Sistema de gestão de dízimos da Paróquia São Judas Tadeu (Tatuapé - SP).
 - Deploy readiness (dez/2026): .gitignore limpo (sem .env), rota raiz /health, bulk_write no status, resumo com fetch único/projeção, insert_many (import Excel, quinzenas), bulk upsert valores mensais, JWT_SECRET obrigatório no .env, jwt.PyJWTError, re.escape no nome duplicado, índice contribuicoes.dizimista_id
 - Alterar senha: POST /api/auth/change-password + aba Configurações > Minha Senha (preview admin = psjt1234; produção: admin troca após republicar)
 - Painel Geral: removido quadro "Filtros de Devotos"; card Ativos mostra "Valor total" (total_valor_dizimo dos ativos)
+- Formulário Editar/Novo Devoto: campo Nota (Novo / Atualizar / OK)
 - Auditoria de segurança: PENDENTE (produção ainda admin123 até o admin trocar), limitar tentativas de login, sanitizar fórmulas no Excel exportado, limite de tamanho no import
 - Lint backend corrigido (import `status` não usado, `except` sem tipo)
 

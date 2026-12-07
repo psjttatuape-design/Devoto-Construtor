@@ -1007,6 +1007,18 @@ const DizimistasPage = () => {
                           placeholder="0,00"
                         />
                       </div>
+                      <div className="space-y-2">
+                        <Label>Nota</Label>
+                        <Select value={formData.nota || "Novo"} onValueChange={(v) => setFormData({ ...formData, nota: v })}>
+                          <SelectTrigger data-testid="input-nota"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Novo">Novo</SelectItem>
+                            <SelectItem value="Atualizar">Atualizar</SelectItem>
+                            <SelectItem value="OK">OK</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
                     </div>
                     <DialogFooter className="flex justify-between sm:justify-between">
                       {editingDizimista && (
