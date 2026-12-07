@@ -6,7 +6,7 @@ import { Toaster, toast } from "sonner";
 import { 
   Users, Home, FileText, Settings, LogOut, Menu, X, 
   Plus, Edit, Trash2, Eye, EyeOff, Check, ChevronRight,
-  DollarSign, TrendingUp, UserCheck, Church, Calendar, BarChart3,
+  DollarSign, TrendingUp, UserCheck, Church, Calendar,
   Upload, Download, Printer, FileSpreadsheet, Wallet
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -349,7 +349,6 @@ const Dashboard = () => {
   const [dizimistas, setDizimistas] = useState([]);
   const [contribuicoes, setContribuicoes] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filtros, setFiltros] = useState({ nota: "", status: "", pendencia: "" });
   const { hasPermission } = useAuth();
 
   const fetchData = useCallback(async () => {
@@ -362,22 +361,14 @@ const Dashboard = () => {
       const contribRes = await axios.get(`${API}/contribuicoes`);
       setContribuicoes(contribRes.data);
       
-      // Fetch dizimistas with filters
-      let url = `${API}/dizimistas?`;
-      if (filtros.nota && filtros.nota !== "todos") url += `nota=${filtros.nota}&`;
-      if (filtros.status && filtros.status !== "todos") url += `status=${filtros.status}&`;
-      if (filtros.pendencia && filtros.pendencia !== "todos") url += `pendencia=${filtros.pendencia}&`;
-      
-      const dizRes = await axios.get(url);
-      let filteredDizimistas = dizRes.data;
-      
-      setDizimistas(filteredDizimistas);
+      const dizRes = await axios.get(`${API}/dizimistas`);
+      setDizimistas(dizRes.data);
     } catch (error) {
       toast.error("Erro ao carregar dados do painel");
     } finally {
       setLoading(false);
     }
-  }, [filtros]);
+  }, []);
 
   useEffect(() => {
     if (hasPermission("relatorios", "view")) {
@@ -391,12 +382,6 @@ const Dashboard = () => {
     return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
   };
 
-  const temFiltrosAtivos = (filtros.nota && filtros.nota !== "todos") || 
-    (filtros.status && filtros.status !== "todos") || 
-    (filtros.pendencia && filtros.pendencia !== "todos");
-
-  // Calculate contribution count based on filtered dizimistas
-  const contributionCount = dizimistas.length;
   const totalCarnes = dizimistas.reduce((sum, d) => sum + (d.valor_dizimo || 0), 0);
   const idsFiltrados = new Set(dizimistas.map(d => d.id));
   const totalRecebido = contribuicoes
@@ -437,7 +422,8 @@ const Dashboard = () => {
                   <UserCheck className="w-4 h-4 text-green-600" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold text-green-600">{loading ? "-" : stats?.dizimistas_ativos || 0}</div>
+                  <div className="text-3xl font-bold text-green-600" data-testid="dashboard-ativos-qtd">{loading ? "-" : stats?.dizimistas_ativos || 0}</div>
+                  <p className="text-sm font-semibold text-green-600 mt-1" data-testid="dashboard-ativos-valor">Valor total: {loading ? "-" : formatCurrency(stats?.total_valor_dizimo || 0)}</p>
                   <p className="text-xs text-muted-foreground mt-1">Total − Pendentes − Inativos · clique para ver</p>
                 </CardContent>
               </Card>
@@ -486,7 +472,7 @@ const Dashboard = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="text-3xl font-bold" data-testid="dashboard-total-carnes-valor">{loading ? "-" : formatCurrency(totalCarnes)}</div>
-                  <p className="text-xs text-muted-foreground mt-1">{temFiltrosAtivos ? "Devotos filtrados" : "Todos os devotos"}</p>
+                  <p className="text-xs text-muted-foreground mt-1">Todos os devotos</p>
                 </CardContent>
               </Card>
             </div>
@@ -497,7 +483,7 @@ const Dashboard = () => {
                   <TrendingUp className="w-5 h-5" />
                   Previsto x Recebido (Carnês)
                 </CardTitle>
-                <CardDescription>{temFiltrosAtivos ? "Considerando os devotos filtrados" : "Considerando todos os devotos"}</CardDescription>
+                <CardDescription>Considerando todos os devotos</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -519,91 +505,6 @@ const Dashboard = () => {
                     <div className="h-full bg-green-600 transition-[width] duration-700" style={{ width: `${percentRecebido}%` }} data-testid="dashboard-progresso-bar" />
                   </div>
                   <p className="text-xs text-muted-foreground mt-1" data-testid="dashboard-progresso-texto">{percentRecebido.toFixed(1).replace(".", ",")}% recebido</p>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Dashboard Filters Section */}
-            <Card data-testid="card-filtros-dashboard">
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <CardTitle className="flex items-center gap-2">
-                      <BarChart3 className="w-5 h-5" />
-                      Filtros de Devotos
-                    </CardTitle>
-                    <CardDescription>Filtre por status, nota ou pagamento</CardDescription>
-                  </div>
-                  {temFiltrosAtivos && (
-                    <Button variant="ghost" size="sm" onClick={() => setFiltros({ nota: "", status: "", pendencia: "" })}>
-                      Limpar Filtros
-                    </Button>
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center gap-4 flex-wrap">
-                  <div className="flex items-center gap-2">
-                    <Label className="text-sm text-muted-foreground whitespace-nowrap">Filtrar por:</Label>
-                  </div>
-                  <Select value={filtros.status} onValueChange={(v) => setFiltros({...filtros, status: v})}>
-                    <SelectTrigger className="w-[130px]" data-testid="filtro-status-dash">
-                      <SelectValue placeholder="Status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="todos">Todos Status</SelectItem>
-                      <SelectItem value="Ativo">Ativo</SelectItem>
-                      <SelectItem value="Pendente">Pendente</SelectItem>
-                      <SelectItem value="Inativo">Inativo</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Select value={filtros.nota} onValueChange={(v) => setFiltros({...filtros, nota: v})}>
-                    <SelectTrigger className="w-[130px]" data-testid="filtro-nota-dash">
-                      <SelectValue placeholder="Nota" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="todos">Todas Notas</SelectItem>
-                      <SelectItem value="Novo">Novo</SelectItem>
-                      <SelectItem value="Atualizar">Atualizar</SelectItem>
-                      <SelectItem value="OK">OK</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Select value={filtros.pendencia} onValueChange={(v) => setFiltros({...filtros, pendencia: v})}>
-                    <SelectTrigger className="w-[170px]" data-testid="filtro-pendencia-dash">
-                      <SelectValue placeholder="Pagamento" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="todos">Todos</SelectItem>
-                      <SelectItem value="pendentes">Com pendência</SelectItem>
-                      <SelectItem value="quitados">Quitados</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {/* Results Card */}
-                <div className="mt-6 bg-muted/50 rounded-lg p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm text-muted-foreground">Devotos encontrados</p>
-                      <p className="text-3xl font-bold">{loading ? "-" : contributionCount}</p>
-                    </div>
-                    {temFiltrosAtivos && (
-                      <div className="text-right">
-                        <p className="text-sm text-muted-foreground">Filtros aplicados:</p>
-                        <div className="flex gap-2 mt-1">
-                          {filtros.status && filtros.status !== "todos" && (
-                            <Badge variant="outline">{filtros.status}</Badge>
-                          )}
-                          {filtros.nota && filtros.nota !== "todos" && (
-                            <Badge variant="outline">{filtros.nota}</Badge>
-                          )}
-                          {filtros.pendencia && filtros.pendencia !== "todos" && (
-                            <Badge variant="outline">{filtros.pendencia === "pendentes" ? "Com pendência" : "Quitados"}</Badge>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
                 </div>
               </CardContent>
             </Card>
