@@ -2387,6 +2387,52 @@ const RelatoriosPage = () => {
 };
 
 // Configuracoes Page
+const AlterarSenhaCard = () => {
+  const [form, setForm] = useState({ atual: "", nova: "", confirmar: "" });
+  const [saving, setSaving] = useState(false);
+
+  const salvar = async (e) => {
+    e.preventDefault();
+    if (form.nova.length < 8) { toast.error("A nova senha deve ter pelo menos 8 caracteres"); return; }
+    if (form.nova !== form.confirmar) { toast.error("A confirmação não confere com a nova senha"); return; }
+    setSaving(true);
+    try {
+      await axios.post(`${API}/auth/change-password`, { current_password: form.atual, new_password: form.nova });
+      toast.success("Senha alterada com sucesso");
+      setForm({ atual: "", nova: "", confirmar: "" });
+    } catch (err) {
+      const d = err.response?.data?.detail;
+      toast.error(typeof d === "string" ? d : "Erro ao alterar senha");
+    } finally { setSaving(false); }
+  };
+
+  return (
+    <Card className="max-w-md" data-testid="alterar-senha-card">
+      <CardHeader>
+        <CardTitle>Alterar minha senha</CardTitle>
+        <CardDescription>A nova senha deve ter pelo menos 8 caracteres</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={salvar} className="space-y-4">
+          <div className="space-y-1">
+            <Label>Senha atual</Label>
+            <Input type="password" value={form.atual} onChange={(e) => setForm({ ...form, atual: e.target.value })} required data-testid="senha-atual-input" />
+          </div>
+          <div className="space-y-1">
+            <Label>Nova senha</Label>
+            <Input type="password" value={form.nova} onChange={(e) => setForm({ ...form, nova: e.target.value })} required data-testid="senha-nova-input" />
+          </div>
+          <div className="space-y-1">
+            <Label>Confirmar nova senha</Label>
+            <Input type="password" value={form.confirmar} onChange={(e) => setForm({ ...form, confirmar: e.target.value })} required data-testid="senha-confirmar-input" />
+          </div>
+          <Button type="submit" disabled={saving} className="w-full" data-testid="senha-salvar-btn">{saving ? "Salvando..." : "Alterar senha"}</Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+};
+
 const ConfiguracoesPage = () => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -2510,7 +2556,12 @@ const ConfiguracoesPage = () => {
           <TabsList>
             <TabsTrigger value="usuarios" data-testid="tab-usuarios">Usuários</TabsTrigger>
             <TabsTrigger value="permissoes" data-testid="tab-permissoes">Permissões</TabsTrigger>
+            <TabsTrigger value="senha" data-testid="tab-minha-senha">Minha Senha</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="senha">
+            <AlterarSenhaCard />
+          </TabsContent>
 
           <TabsContent value="usuarios" className="space-y-4">
             <div className="flex justify-end">

@@ -389,6 +389,22 @@ async def login(data: UserLogin):
 async def get_me(current_user: dict = Depends(get_current_user)):
     return current_user
 
+
+class ChangePassword(BaseModel):
+    current_password: str
+    new_password: str
+
+
+@api_router.post("/auth/change-password")
+async def change_password(data: ChangePassword, current_user: dict = Depends(get_current_user)):
+    user = await db.users.find_one({"id": current_user["id"]}, {"_id": 0, "password": 1})
+    if not user or not verify_password(data.current_password, user["password"]):
+        raise HTTPException(status_code=400, detail="Senha atual incorreta")
+    if len(data.new_password) < 8:
+        raise HTTPException(status_code=400, detail="A nova senha deve ter pelo menos 8 caracteres")
+    await db.users.update_one({"id": current_user["id"]}, {"$set": {"password": hash_password(data.new_password)}})
+    return {"message": "Senha alterada com sucesso"}
+
 # User Management Routes (Admin only)
 @api_router.get("/users")
 async def list_users(current_user: dict = Depends(get_current_user)):
