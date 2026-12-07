@@ -349,6 +349,7 @@ def check_permission(user: dict, resource: str, action: str) -> bool:
 # Initialize admin user
 @app.on_event("startup")
 async def startup_db():
+    await db.contribuicoes.create_index("dizimista_id")
     admin = await db.users.find_one({"username": "admin"})
     if not admin:
         admin_user = {
@@ -369,7 +370,7 @@ async def startup_db():
             "created_at": datetime.now(timezone.utc).isoformat()
         }
         await db.users.insert_one(admin_user)
-        logging.info("Admin user created: admin/admin123")
+        logging.info("Admin user created")
 
 # Auth Routes
 @api_router.post("/auth/login", response_model=TokenResponse)
@@ -836,7 +837,7 @@ async def create_dizimista(data: DizimistaCreate, current_user: dict = Depends(g
     
     # Verificar se já existe dizimista com o mesmo nome (case insensitive)
     existing = await db.dizimistas.find_one(
-        {"nome": {"$regex": f"^{data.nome}$", "$options": "i"}},
+        {"nome": {"$regex": f"^{re.escape(data.nome.strip())}$", "$options": "i"}},
         {"_id": 0}
     )
     if existing:

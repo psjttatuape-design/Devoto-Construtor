@@ -56,6 +56,8 @@ Sistema de gestão de dízimos da Paróquia São Judas Tadeu (Tatuapé - SP).
 - Vrs 1.7: card Inativos mostra "Valor total" (soma valor_dizimo dos inativos, campo `valor_inativos` em /relatorios/resumo)
 - Card Pendentes mostra "Ainda devem" (soma total_falta dos pendentes, `valor_pendentes`); clicar nos cards Pendentes/Inativos abre Devotos já filtrado pelo status (navigate state)
 - Cards Total e Ativos também clicáveis (abrem Devotos com Todos Status / Ativo)
+- Deploy readiness (dez/2026): .gitignore limpo (sem .env), rota raiz /health, bulk_write no status, resumo com fetch único/projeção, insert_many (import Excel, quinzenas), bulk upsert valores mensais, JWT_SECRET obrigatório no .env, jwt.PyJWTError, re.escape no nome duplicado, índice contribuicoes.dizimista_id
+- Auditoria de segurança: PENDENTE corrigir senha padrão admin/admin123 (CRITICAL), limitar tentativas de login, sanitizar fórmulas no Excel exportado, limite de tamanho no import
 - Lint backend corrigido (import `status` não usado, `except` sem tipo)
 
 ## Backlog (herdado do PRD original)

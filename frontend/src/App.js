@@ -796,6 +796,9 @@ const DizimistasPage = () => {
   const location = useLocation();
   const [filtros, setFiltros] = useState({ nota: "", status: location.state?.status || "", nome: "", pendencia: "" });
   const [fichaDevoto, setFichaDevoto] = useState(null);
+  useEffect(() => {
+    setFichaDevoto((atual) => (atual ? dizimistas.find((d) => d.id === atual.id) || atual : atual));
+  }, [dizimistas]);
   const [importing, setImporting] = useState(false);
   const fileInputRef = useRef(null);
   const { hasPermission } = useAuth();

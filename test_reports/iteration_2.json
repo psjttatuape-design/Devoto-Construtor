@@ -1,0 +1,19 @@
+{
+  "summary": "Regression after deployment-readiness fixes. Backend: 11/11 new tests pass (test_deploy_readiness.py) + 9/9 existing test_regression.py pass. Verified root /health (backend direct), /api/health, admin login/JWT via JWT_SECRET, malformed/bad-signature tokens -> 401 'Token inválido', bulk_write status recompute (Inativo/Pendente/Ativo incl. fully-paid-old => Ativo), resumo counts & valor_inativos/valor_pendentes, resumo status/nota filters, list filters (status/nota/nome incl. carne_numero/pendencia), excel export headers + TOTAL row, import excel insert_many (Nome/Valor incl '75,5'), gerar quinzenas insert_many (3 items, 14-day spacing, no _id), valores mensais bulk upsert (success msg, totals, idempotent). Frontend smoke: login, Painel Geral cards with inativos/pendentes values, card-pendentes -> /dizimistas filtered Pendente, ficha dialog, parcela-2 form, save adds contribution (Pago 10->25). All test data cleaned up (dizimistas/contribuicoes/valores_mensais empty again; 14 pre-existing quinzenas untouched).",
+  "backend_issues": {"critical": [], "minor": [
+    {"endpoint": "GET /health (public URL)", "issue": "Root /health without /api on the public ingress URL is routed to the frontend (returns index.html). Works on backend port 8001 directly, which is what deployment health checks normally hit - informational only."},
+    {"endpoint": "POST /api/dizimistas", "issue": "Duplicate-name check uses unescaped regex f'^{data.nome}$' - names with regex chars (e.g. '(' or '+') can 500 or false-match. Use re.escape."}
+  ]},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": [
+    {"screen": "Ficha devoto dialog", "issues": ["Header subtitle keeps showing old status ('Pendente') after a save changes status to Ativo; the list behind (filtered Pendente) correctly empties. Minor."]}
+  ]},
+  "test_report_links": ["/app/backend/tests/test_deploy_readiness.py", "/app/backend/tests/test_regression.py", "/app/test_reports/pytest/deploy_readiness.xml"],
+  "action_items": ["Optional: re.escape name in duplicate check of create_dizimista", "Optional: refresh ficha header status after saving a parcela"],
+  "critical_code_review_comments": ["pendencia='quitados' includes devotos with valor_dizimo 0 (falta 0) - acceptable but may be unexpected", "sincronizar-valores-mensais overwrites existing valores_mensais 'valor' for the same mes/ano (by design, but destroys manually entered historical values)"],
+  "updated_files": ["/app/backend/tests/test_deploy_readiness.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "None persisted; all ZT test data deleted by id.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run: REACT_APP_BACKEND_URL=... pytest /app/backend/tests/test_deploy_readiness.py (module fixture cleans up by id; requires empty dizimistas collection for exact count assertions in test_status_and_resumo). Preview DB has 14 fluxo_quinzenal and some fluxo_caixa pre-existing records - do not touch."
+}
