@@ -1034,6 +1034,8 @@ async def get_resumo(
     dizimistas_pendentes = len([d for d in all_dizimistas if d.get("status") == "Pendente"])
     dizimistas_inativos = len([d for d in all_dizimistas if d.get("status") == "Inativo"])
     valor_inativos = round(sum(float(d.get("valor_dizimo") or 0) for d in all_dizimistas if d.get("status") == "Inativo"), 2)
+    pendentes = await attach_pagamentos([dict(d) for d in all_dizimistas if d.get("status") == "Pendente"])
+    valor_pendentes = round(sum(d["total_falta"] for d in pendentes), 2)
     total_geral = len(all_dizimistas)
     
     # Calculate total from dizimistas valor_dizimo
@@ -1081,6 +1083,7 @@ async def get_resumo(
         "dizimistas_pendentes": dizimistas_pendentes,
         "dizimistas_inativos": dizimistas_inativos,
         "valor_inativos": valor_inativos,
+        "valor_pendentes": valor_pendentes,
         "total_arrecadado": total_arrecadado,
         "total_valor_dizimo": total_valor_dizimo,
         "total_contribuicoes": len(contribuicoes),

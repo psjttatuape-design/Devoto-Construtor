@@ -344,6 +344,7 @@ const DataHoraAtual = () => {
 
 // Dashboard
 const Dashboard = () => {
+  const navigate = useNavigate();
   const [stats, setStats] = useState(null);
   const [dizimistas, setDizimistas] = useState([]);
   const [contribuicoes, setContribuicoes] = useState([]);
@@ -441,18 +442,19 @@ const Dashboard = () => {
                 </CardContent>
               </Card>
 
-              <Card className="animate-fade-in animate-delay-200" data-testid="card-pendentes">
+              <Card className="animate-fade-in animate-delay-200 cursor-pointer transition-[box-shadow,transform] hover:shadow-md hover:-translate-y-0.5" data-testid="card-pendentes" onClick={() => navigate("/dizimistas", { state: { status: "Pendente" } })} title="Ver lista de pendentes">
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
                   <CardTitle className="text-sm font-medium text-muted-foreground">Pendentes</CardTitle>
                   <Calendar className="w-4 h-4 text-yellow-600" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold text-yellow-600">{loading ? "-" : stats?.dizimistas_pendentes || 0}</div>
-                  <p className="text-xs text-muted-foreground mt-1">Pagou, mas está há mais de 60 dias sem pagar</p>
+                  <div className="text-3xl font-bold text-yellow-600" data-testid="dashboard-pendentes-qtd">{loading ? "-" : stats?.dizimistas_pendentes || 0}</div>
+                  <p className="text-sm font-semibold text-yellow-600 mt-1" data-testid="dashboard-pendentes-valor">Ainda devem: {loading ? "-" : formatCurrency(stats?.valor_pendentes || 0)}</p>
+                  <p className="text-xs text-muted-foreground mt-1">Pagou, mas está há mais de 60 dias sem pagar · clique para ver</p>
                 </CardContent>
               </Card>
 
-              <Card className="animate-fade-in animate-delay-300" data-testid="card-inativos">
+              <Card className="animate-fade-in animate-delay-300 cursor-pointer transition-[box-shadow,transform] hover:shadow-md hover:-translate-y-0.5" data-testid="card-inativos" onClick={() => navigate("/dizimistas", { state: { status: "Inativo" } })} title="Ver lista de inativos">
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
                   <CardTitle className="text-sm font-medium text-muted-foreground">Inativos</CardTitle>
                   <Users className="w-4 h-4 text-red-600" />
@@ -460,7 +462,7 @@ const Dashboard = () => {
                 <CardContent>
                   <div className="text-3xl font-bold text-red-600" data-testid="dashboard-inativos-qtd">{loading ? "-" : stats?.dizimistas_inativos || 0}</div>
                   <p className="text-sm font-semibold text-red-600 mt-1" data-testid="dashboard-inativos-valor">Valor total: {loading ? "-" : formatCurrency(stats?.valor_inativos || 0)}</p>
-                  <p className="text-xs text-muted-foreground mt-1">Nenhuma parcela paga ou valor até R$ 0,01</p>
+                  <p className="text-xs text-muted-foreground mt-1">Nenhuma parcela paga ou valor até R$ 0,01 · clique para ver</p>
                 </CardContent>
               </Card>
             </div>
@@ -791,7 +793,8 @@ const DizimistasPage = () => {
     carne_numero: "", valor_dizimo: 0,
     nota: "Novo", status: "Ativo"
   });
-  const [filtros, setFiltros] = useState({ nota: "", status: "", nome: "", pendencia: "" });
+  const location = useLocation();
+  const [filtros, setFiltros] = useState({ nota: "", status: location.state?.status || "", nome: "", pendencia: "" });
   const [fichaDevoto, setFichaDevoto] = useState(null);
   const [importing, setImporting] = useState(false);
   const fileInputRef = useRef(null);

@@ -54,6 +54,7 @@ Sistema de gestão de dízimos da Paróquia São Judas Tadeu (Tatuapé - SP).
 - Versão Vrs 1.6
 - Regra de status revisada: Inativo = nenhuma parcela paga (inclusive recém-cadastrado) OU valor do carnê ≤ R$ 0,01; Pendente = já pagou algo, não quitado, >60 dias desde a última contribuição; Ativo = demais
 - Vrs 1.7: card Inativos mostra "Valor total" (soma valor_dizimo dos inativos, campo `valor_inativos` em /relatorios/resumo)
+- Card Pendentes mostra "Ainda devem" (soma total_falta dos pendentes, `valor_pendentes`); clicar nos cards Pendentes/Inativos abre Devotos já filtrado pelo status (navigate state)
 - Lint backend corrigido (import `status` não usado, `except` sem tipo)
 
 ## Backlog (herdado do PRD original)
