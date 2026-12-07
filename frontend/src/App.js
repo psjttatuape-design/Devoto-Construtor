@@ -211,7 +211,7 @@ const LoginPage = () => {
           data-testid="app-version"
           className="absolute bottom-16 right-6 text-sm text-gray-500 font-semibold select-none z-10"
         >
-          Vrs 1.6
+          Vrs 1.7
         </span>
       </div>
     </div>
@@ -458,7 +458,8 @@ const Dashboard = () => {
                   <Users className="w-4 h-4 text-red-600" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold text-red-600">{loading ? "-" : stats?.dizimistas_inativos || 0}</div>
+                  <div className="text-3xl font-bold text-red-600" data-testid="dashboard-inativos-qtd">{loading ? "-" : stats?.dizimistas_inativos || 0}</div>
+                  <p className="text-sm font-semibold text-red-600 mt-1" data-testid="dashboard-inativos-valor">Valor total: {loading ? "-" : formatCurrency(stats?.valor_inativos || 0)}</p>
                   <p className="text-xs text-muted-foreground mt-1">Nenhuma parcela paga ou valor até R$ 0,01</p>
                 </CardContent>
               </Card>

@@ -1033,6 +1033,7 @@ async def get_resumo(
     dizimistas_ativos = len([d for d in all_dizimistas if d.get("status") == "Ativo"])
     dizimistas_pendentes = len([d for d in all_dizimistas if d.get("status") == "Pendente"])
     dizimistas_inativos = len([d for d in all_dizimistas if d.get("status") == "Inativo"])
+    valor_inativos = round(sum(float(d.get("valor_dizimo") or 0) for d in all_dizimistas if d.get("status") == "Inativo"), 2)
     total_geral = len(all_dizimistas)
     
     # Calculate total from dizimistas valor_dizimo
@@ -1079,6 +1080,7 @@ async def get_resumo(
         "dizimistas_ativos": dizimistas_ativos,
         "dizimistas_pendentes": dizimistas_pendentes,
         "dizimistas_inativos": dizimistas_inativos,
+        "valor_inativos": valor_inativos,
         "total_arrecadado": total_arrecadado,
         "total_valor_dizimo": total_valor_dizimo,
         "total_contribuicoes": len(contribuicoes),
