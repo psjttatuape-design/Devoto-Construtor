@@ -420,25 +420,25 @@ const Dashboard = () => {
         {hasPermission("relatorios", "view") ? (
           <>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <Card className="animate-fade-in" data-testid="card-total">
+              <Card className="animate-fade-in cursor-pointer transition-[box-shadow,transform] hover:shadow-md hover:-translate-y-0.5" data-testid="card-total" onClick={() => navigate("/dizimistas", { state: { status: "todos" } })} title="Ver todos os devotos">
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
                   <CardTitle className="text-sm font-medium text-muted-foreground">Total Devotos</CardTitle>
                   <Users className="w-4 h-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
                   <div className="text-3xl font-bold">{loading ? "-" : stats?.total_dizimistas || 0}</div>
-                  <p className="text-xs text-muted-foreground mt-1">Cadastrados no sistema</p>
+                  <p className="text-xs text-muted-foreground mt-1">Cadastrados no sistema · clique para ver</p>
                 </CardContent>
               </Card>
 
-              <Card className="animate-fade-in animate-delay-100" data-testid="card-ativos">
+              <Card className="animate-fade-in animate-delay-100 cursor-pointer transition-[box-shadow,transform] hover:shadow-md hover:-translate-y-0.5" data-testid="card-ativos" onClick={() => navigate("/dizimistas", { state: { status: "Ativo" } })} title="Ver lista de ativos">
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
                   <CardTitle className="text-sm font-medium text-muted-foreground">Ativos</CardTitle>
                   <UserCheck className="w-4 h-4 text-green-600" />
                 </CardHeader>
                 <CardContent>
                   <div className="text-3xl font-bold text-green-600">{loading ? "-" : stats?.dizimistas_ativos || 0}</div>
-                  <p className="text-xs text-muted-foreground mt-1">Total − Pendentes − Inativos</p>
+                  <p className="text-xs text-muted-foreground mt-1">Total − Pendentes − Inativos · clique para ver</p>
                 </CardContent>
               </Card>
 
